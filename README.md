@@ -7,7 +7,7 @@
 
 <br/>
 
-[![Version](https://img.shields.io/badge/Version-1.1.4%20Stable-00E676?style=for-the-badge&logo=android)](https://github.com/ReapMan/gymhelper/releases)
+[![Version](https://img.shields.io/badge/Version-2.0.1%20Stable-00E676?style=for-the-badge&logo=android)](https://github.com/ReapMan/gymhelper/releases)
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-2979FF?style=for-the-badge&logo=android)](https://github.com/ReapMan/gymhelper)
 [![UI](https://img.shields.io/badge/UI-Jetpack%20Compose%20M3-4285F4?style=for-the-badge&logo=jetpackcompose)](https://developer.android.com/jetpack/compose)
 [![DB](https://img.shields.io/badge/Storage-SQLite%20WAL-00E5FF?style=for-the-badge&logo=sqlite)](https://www.sqlite.org/wal.html)
@@ -17,7 +17,7 @@
 
 <br/>
 
-[![Download APK](https://img.shields.io/badge/⚡%20СКАЧАТЬ%20APK-GymHelper%20v1.1.4%20(13.8%20МБ)-00E676?style=for-the-badge&logo=android&logoColor=black)](https://github.com/ReapMan/gymhelper/raw/main/GymHelper-v1.1.4-reapman.apk)
+[![Download APK](https://img.shields.io/badge/⚡%20СКАЧАТЬ%20APK-GymHelper%20v2.0.1%20(19.2%20МБ)-00E676?style=for-the-badge&logo=android&logoColor=black)](https://github.com/ReapMan/gymhelper/raw/main/GymHelper-v2.0.1-reapman.apk)
 
 </div>
 

@@ -36,6 +36,8 @@ data class AppStrings(
     val renameWorkout: String,
     val renameWorkoutPlaceholder: String,
     val saveBtn: String,
+    val minimizeWorkout: String,
+    val exerciseMenu: String,
 
     // Minimized Banner & Status
     val workoutRunning: String,
@@ -43,6 +45,7 @@ data class AppStrings(
 
     // Focus View (Active Exercise)
     val toRoadmap: String,
+    val nextExercise: String,
     val exitFocus: String,
     val setLabel: String,
     val repsLabel: String,
@@ -50,13 +53,25 @@ data class AppStrings(
     val kgUnit: String,
     val repsUnit: String,
     val startSet: String,
+    val setInProgress: String,
     val finishSet: String,
     val recordedSets: String,
+    val recordSetTitle: String,
     val noSetsYet: String,
     val noSetsYetDesc: String,
     val restTimer: String,
     val restTimerRunning: String,
+    val restFinished: String,
+    val restPlanFormat: String,
+    val restMinus30s: String,
+    val restPlus30s: String,
+    val restPlus1m: String,
+    val resetTimer: String,
     val prevWorkoutHistory: String,
+    val loadingHistory: String,
+    val historyLoadError: String,
+    val retryBtn: String,
+    val okBtn: String,
     val noHistoryYet: String,
     val editNotes: String,
     val notesSaved: String,
@@ -65,6 +80,9 @@ data class AppStrings(
     val addVariationBtn: String,
     val addVariationTitle: String,
     val variationNamePlaceholder: String,
+    val tagsLabel: String,
+    val addSetNote: String,
+    val clearNote: String,
 
     // Set Types & Tags
     val setTypeNormal: String,
@@ -110,6 +128,8 @@ data class AppStrings(
     val noHistoryTitle: String,
     val noHistoryDesc: String,
     val exportForAi: String,
+    val progressTitle: String,
+    val progressDesc: String,
 
     // Menu & Settings
     val menuTitle: String,

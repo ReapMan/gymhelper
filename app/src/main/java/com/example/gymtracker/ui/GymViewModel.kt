@@ -9,6 +9,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.gymtracker.data.backup.GymBackupManager
+import com.example.gymtracker.data.cloud.CloudBackupMeta
+import com.example.gymtracker.data.cloud.CloudUploadResult
+import com.example.gymtracker.data.cloud.CloudUser
+import com.example.gymtracker.data.cloud.FirebaseCloudBackupManager
 import com.example.gymtracker.data.dao.GymDao
 import com.example.gymtracker.data.export.AiExportManager
 import com.example.gymtracker.data.model.Exercise
@@ -63,6 +67,14 @@ enum class ScreenTab {
     MENU
 }
 
+data class ProgressSnapshot(
+    val sessions: List<WorkoutSession> = emptyList(),
+    val sets: List<WorkoutSet> = emptyList(),
+    val exercises: List<Exercise> = emptyList(),
+    val muscleGroups: List<MuscleGroup> = emptyList(),
+    val variations: List<ExerciseVariation> = emptyList()
+)
+
 
 class GymViewModel(
     private val gymDao: GymDao,
@@ -72,6 +84,22 @@ class GymViewModel(
     // Текущая вкладка навигации
     private val _currentTab = MutableStateFlow(ScreenTab.WORKOUT)
     val currentTab: StateFlow<ScreenTab> = _currentTab.asStateFlow()
+
+    // Облачный бэкап (Firebase Auth + Firestore)
+    private val _cloudUser = MutableStateFlow(FirebaseCloudBackupManager.currentUser())
+    val cloudUser: StateFlow<CloudUser?> = _cloudUser.asStateFlow()
+
+    private val _cloudLastBackupTime = MutableStateFlow<Long?>(null)
+    val cloudLastBackupTime: StateFlow<Long?> = _cloudLastBackupTime.asStateFlow()
+
+    private val _cloudLastBackupMeta = MutableStateFlow<CloudBackupMeta?>(null)
+    val cloudLastBackupMeta: StateFlow<CloudBackupMeta?> = _cloudLastBackupMeta.asStateFlow()
+
+    private val _cloudBackupHistory = MutableStateFlow<List<CloudBackupMeta>>(emptyList())
+    val cloudBackupHistory: StateFlow<List<CloudBackupMeta>> = _cloudBackupHistory.asStateFlow()
+
+    private val _isCloudSyncing = MutableStateFlow(false)
+    val isCloudSyncing: StateFlow<Boolean> = _isCloudSyncing.asStateFlow()
 
     fun switchTab(tab: ScreenTab) {
         _currentTab.value = tab
@@ -90,10 +118,16 @@ class GymViewModel(
     fun setThemeColor(color: AppThemeColor) {
         _themeColor.value = color
         themePrefs?.edit()?.putString("theme_color_id", color.id)?.apply()
+        markPendingCloudBackupAndSync()
     }
 
     // Язык приложения
     private val appPrefs = context?.getSharedPreferences("gym_app_prefs", Context.MODE_PRIVATE)
+    private val _hasPendingCloudBackup = MutableStateFlow(
+        appPrefs?.getBoolean("pending_cloud_backup", false) ?: false
+    )
+    val hasPendingCloudBackup: StateFlow<Boolean> = _hasPendingCloudBackup.asStateFlow()
+
     private val _appLanguage = MutableStateFlow(
         AppLanguage.fromCode(appPrefs?.getString("app_language_code", AppLanguage.RUSSIAN.code) ?: "ru")
     )
@@ -102,6 +136,7 @@ class GymViewModel(
     fun setAppLanguage(language: AppLanguage) {
         _appLanguage.value = language
         appPrefs?.edit()?.putString("app_language_code", language.code)?.apply()
+        markPendingCloudBackupAndSync()
     }
 
     // Уведомление активной тренировки в шторке
@@ -196,6 +231,7 @@ class GymViewModel(
     fun setQuickWeightStepsVariant(variant: QuickWeightStepVariant) {
         _quickWeightStepsVariant.value = variant
         appPrefs?.edit()?.putString("quick_weight_steps_variant", variant.id)?.apply()
+        markPendingCloudBackupAndSync()
     }
 
     // Режим отдыха: Секундомер vs Таймер
@@ -208,6 +244,7 @@ class GymViewModel(
         _restTimerMode.value = mode
         appPrefs?.edit()?.putString("rest_timer_mode", mode.id)?.apply()
         updateWorkoutNotification()
+        markPendingCloudBackupAndSync()
     }
 
     // Время отдыха по умолчанию (в секундах) для таймера обратного отсчета
@@ -220,6 +257,7 @@ class GymViewModel(
         val safeSeconds = seconds.coerceAtLeast(10L)
         _defaultRestSeconds.value = safeSeconds
         appPrefs?.edit()?.putLong("default_rest_seconds", safeSeconds)?.apply()
+        markPendingCloudBackupAndSync()
     }
 
     // Текущая цель таймера отдыха (может корректироваться прямо во время отдыха)
@@ -431,6 +469,9 @@ class GymViewModel(
 
     init {
         refreshAllVariations()
+        if (_hasPendingCloudBackup.value && FirebaseCloudBackupManager.currentUser() != null) {
+            refreshCloudState()
+        }
         viewModelScope.launch {
             activeSession.collect { session ->
                 if (session != null) {
@@ -640,19 +681,22 @@ class GymViewModel(
         reps: Int,
         tags: List<String> = emptyList(),
         intensity: String = "",
-        notes: String = ""
+        notes: String = "",
+        variationId: Long? = selectedVariation.value?.id
     ) {
         val session = activeSession.value ?: return
         val exercise = selectedExercise.value ?: return
-        val variation = selectedVariation.value
 
         viewModelScope.launch {
+            if (variationId != _selectedVariation.value?.id) {
+                _selectedVariation.value = exerciseVariations.value.find { it.id == variationId }
+            }
             val existingSets = _activeSessionSets.value.filter { it.exerciseId == exercise.id }
             val nextSetNumber = existingSets.size + 1
             val newSet = WorkoutSet(
                 sessionId = session.id,
                 exerciseId = exercise.id,
-                variationId = variation?.id,
+                variationId = variationId,
                 setNumber = nextSetNumber,
                 weightKg = weight,
                 reps = reps,
@@ -662,7 +706,7 @@ class GymViewModel(
                 isCompleted = true
             )
             gymDao.insertSet(newSet)
-            updateLastSetHint(exercise.id, variation?.id)
+            updateLastSetHint(exercise.id, variationId)
 
             _isPerformingSet.value = false
             _restSeconds.value = 0L
@@ -717,6 +761,10 @@ class GymViewModel(
                 gymDao.insertSet(set.copy(sessionId = sessionId, isCompleted = true))
             }
             _currentTab.value = ScreenTab.HISTORY
+            context?.let { ctx ->
+                GymBackupManager.saveAutoBackup(ctx, gymDao)
+            }
+            markPendingCloudBackupAndSync()
         }
     }
 
@@ -739,6 +787,7 @@ class GymViewModel(
                 context?.let { ctx ->
                     GymBackupManager.saveAutoBackup(ctx, gymDao)
                 }
+                markPendingCloudBackupAndSync()
             }
         }
     }
@@ -929,7 +978,154 @@ class GymViewModel(
     // --- РЕЗЕРВНОЕ КОПИРОВАНИЕ И ВОССТАНОВЛЕНИЕ (BACKUP & RESTORE) ---
 
     suspend fun createFullBackup(): String {
-        return GymBackupManager.createFullBackupJson(gymDao)
+        return GymBackupManager.createFullBackupJson(gymDao, context)
+    }
+
+    private fun setPendingCloudBackup(pending: Boolean) {
+        _hasPendingCloudBackup.value = pending
+        appPrefs?.edit()?.putBoolean("pending_cloud_backup", pending)?.apply()
+    }
+
+    private fun markPendingCloudBackupAndSync() {
+        if (FirebaseCloudBackupManager.currentUser() == null) return
+        setPendingCloudBackup(true)
+        viewModelScope.launch {
+            runCatching { backupToCloud(forceOverwrite = false) }
+        }
+    }
+
+    private fun reloadSettingsFromPrefs() {
+        _themeColor.value = AppThemeColor.fromId(
+            themePrefs?.getString("theme_color_id", AppThemeColor.NEON_GREEN.id)
+        )
+        _appLanguage.value = AppLanguage.fromCode(
+            appPrefs?.getString("app_language_code", AppLanguage.RUSSIAN.code) ?: "ru"
+        )
+        _isWorkoutNotificationEnabled.value =
+            appPrefs?.getBoolean("workout_notification_enabled", true) ?: true
+        _isSetTagsEnabled.value =
+            appPrefs?.getBoolean("is_set_tags_enabled", true) ?: true
+        _availableFeelings.value =
+            appPrefs?.getString("available_feelings_csv", null)
+                ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
+                ?: defaultFeelingsList
+        _availableTags.value =
+            appPrefs?.getString("available_tags_csv", null)
+                ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
+                ?: defaultTagsList
+        _quickWeightStepsVariant.value = QuickWeightStepVariant.fromId(
+            appPrefs?.getString("quick_weight_steps_variant", QuickWeightStepVariant.STANDARD.id)
+        )
+        _restTimerMode.value = RestTimerMode.fromId(
+            appPrefs?.getString("rest_timer_mode", RestTimerMode.STOPWATCH.id)
+        )
+        val savedRest = appPrefs?.getLong("default_rest_seconds", 60L) ?: 60L
+        _defaultRestSeconds.value = savedRest
+        _targetRestSeconds.value = savedRest
+    }
+
+    fun refreshCloudState() {
+        val user = FirebaseCloudBackupManager.currentUser()
+        _cloudUser.value = user
+        if (user != null) {
+            viewModelScope.launch {
+                if (_hasPendingCloudBackup.value) {
+                    backupToCloud(forceOverwrite = false)
+                }
+                val meta = FirebaseCloudBackupManager.fetchBackupMeta().getOrNull()
+                _cloudLastBackupMeta.value = meta
+                _cloudLastBackupTime.value = meta?.updatedAt
+                _cloudBackupHistory.value = FirebaseCloudBackupManager.fetchBackupHistory().getOrDefault(emptyList())
+            }
+        } else {
+            _cloudLastBackupMeta.value = null
+            _cloudLastBackupTime.value = null
+            _cloudBackupHistory.value = emptyList()
+        }
+    }
+
+    suspend fun signInWithGoogle(activityContext: Context, webClientId: String): Result<CloudUser> {
+        _isCloudSyncing.value = true
+        return try {
+            val res = FirebaseCloudBackupManager.signInWithGoogle(activityContext, webClientId)
+            res.onSuccess { user ->
+                _cloudUser.value = user
+                val meta = FirebaseCloudBackupManager.fetchBackupMeta().getOrNull()
+                _cloudLastBackupMeta.value = meta
+                _cloudLastBackupTime.value = meta?.updatedAt
+                _cloudBackupHistory.value = FirebaseCloudBackupManager.fetchBackupHistory().getOrDefault(emptyList())
+            }
+            res
+        } finally {
+            _isCloudSyncing.value = false
+        }
+    }
+
+    fun signOutCloud() {
+        FirebaseCloudBackupManager.signOut()
+        _cloudUser.value = null
+        _cloudLastBackupMeta.value = null
+        _cloudLastBackupTime.value = null
+        _cloudBackupHistory.value = emptyList()
+        setPendingCloudBackup(false)
+    }
+
+    suspend fun backupToCloud(forceOverwrite: Boolean = false): CloudUploadResult {
+        _isCloudSyncing.value = true
+        return try {
+            val sessionsCount = withContext(Dispatchers.IO) { gymDao.getAllSessionsSync().size }
+            val setsCount = withContext(Dispatchers.IO) { gymDao.getAllSets().size }
+            val json = createFullBackup()
+            val res = FirebaseCloudBackupManager.uploadBackup(
+                json = json,
+                sessionsCount = sessionsCount,
+                setsCount = setsCount,
+                forceOverwrite = forceOverwrite
+            )
+            when (res) {
+                is CloudUploadResult.Success -> {
+                    setPendingCloudBackup(false)
+                    _cloudLastBackupTime.value = res.updatedAt
+                    _cloudLastBackupMeta.value = FirebaseCloudBackupManager.fetchBackupMeta().getOrNull()
+                    _cloudBackupHistory.value = FirebaseCloudBackupManager.fetchBackupHistory().getOrDefault(emptyList())
+                }
+                is CloudUploadResult.BlockedByRicherCloud -> {
+                    // Оставляем локальные данные и не перезаписываем более полное облако
+                }
+                is CloudUploadResult.Failure -> {
+                    setPendingCloudBackup(true)
+                }
+            }
+            res
+        } finally {
+            _isCloudSyncing.value = false
+        }
+    }
+
+    suspend fun downloadCloudBackupJson(snapshotId: String? = null): Result<String> {
+        _isCloudSyncing.value = true
+        return try {
+            FirebaseCloudBackupManager.downloadBackupJson(snapshotId)
+        } finally {
+            _isCloudSyncing.value = false
+        }
+    }
+
+    suspend fun loadProgressSnapshot(): ProgressSnapshot = withContext(Dispatchers.IO) {
+        val sessions = gymDao.getAllSessionsSync()
+            .filter { it.endTime != null }
+            .sortedBy { it.startTime }
+        val sets = gymDao.getAllSets()
+        val exercisesList = gymDao.getAllExercisesSync()
+        val groups = gymDao.getAllMuscleGroupsSync()
+        val variationsList = gymDao.getAllVariations()
+        ProgressSnapshot(
+            sessions = sessions,
+            sets = sets,
+            exercises = exercisesList,
+            muscleGroups = groups,
+            variations = variationsList
+        )
     }
 
     suspend fun restoreFromBackup(jsonString: String): Boolean {
@@ -988,7 +1184,13 @@ class GymViewModel(
         try {
             val success = restoreFromBackup(jsonString)
             if (success) {
-                Result.success("База данных успешно восстановлена!")
+                context?.let { ctx ->
+                    GymBackupManager.restoreSettingsFromBackupJson(ctx, jsonString)
+                    withContext(Dispatchers.Main) {
+                        reloadSettingsFromPrefs()
+                    }
+                }
+                Result.success("База данных и настройки успешно восстановлены!")
             } else {
                 Result.failure(Exception("Не удалось восстановить базу данных"))
             }

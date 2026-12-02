@@ -34,6 +34,8 @@ val StringsKa = AppStrings(
     renameWorkout = "ვარჯიშის სახელის შეცვლა",
     renameWorkoutPlaceholder = "მაგ: მკერდი + ტრიცეფსი",
     saveBtn = "შენახვა",
+    minimizeWorkout = "ვარჯიშის ჩაკეცვა",
+    exerciseMenu = "ვარჯიშის მენიუ",
 
     // Minimized Banner & Status
     workoutRunning = "მიმდინარეობს ვარჯიში",
@@ -41,6 +43,7 @@ val StringsKa = AppStrings(
 
     // Focus View (Active Exercise)
     toRoadmap = "სცენარზე დაბრუნება",
+    nextExercise = "შემდეგი",
     exitFocus = "ფოკუსიდან გამოსვლა",
     setLabel = "მისვლა",
     repsLabel = "გამეორება",
@@ -48,13 +51,25 @@ val StringsKa = AppStrings(
     kgUnit = "კგ",
     repsUnit = "გამ.",
     startSet = "მისვლის დაწყება",
+    setInProgress = "მისვლა მიმდინარეობს…",
     finishSet = "მისვლის დასრულება",
     recordedSets = "ჩაწერილი მისვლები",
+    recordSetTitle = "მისვლის ჩაწერა",
     noSetsYet = "მისვლები ჯერ არ არის.",
     noSetsYetDesc = "დააჭირეთ ქვემოთ ღილაკს პირველი მისვლის დასაწყებად.",
     restTimer = "დასვენება",
     restTimerRunning = "მიმდინარეობს დასვენება",
+    restFinished = "დასვენება დასრულდა",
+    restPlanFormat = "გეგმა: %s",
+    restMinus30s = "-30 წმ",
+    restPlus30s = "+30 წმ",
+    restPlus1m = "+1 წთ",
+    resetTimer = "ტაიმერის განულება",
     prevWorkoutHistory = "წინა ვარჯიში:",
+    loadingHistory = "ისტორიის ჩატვირთვა…",
+    historyLoadError = "ისტორიის ჩატვირთვა ვერ მოხერხდა",
+    retryBtn = "თავიდან",
+    okBtn = "OK",
     noHistoryYet = "ეს ვარჯიში ადრე არ შესრულებულა",
     editNotes = "შენიშვნა ვარჯიშზე",
     notesSaved = "შენიშვნა შენახულია",
@@ -63,6 +78,9 @@ val StringsKa = AppStrings(
     addVariationBtn = "+ ვარიაცია",
     addVariationTitle = "ახალი ვარიაცია",
     variationNamePlaceholder = "მაგ: ვიწრო მოჭიდება, დროპსეტი",
+    tagsLabel = "ტეგები",
+    addSetNote = "შენიშვნის დამატება",
+    clearNote = "წაშლა",
 
     // Set Types & Tags
     setTypeNormal = "ჩვეულებრივი",
@@ -108,6 +126,8 @@ val StringsKa = AppStrings(
     noHistoryTitle = "ისტორია ცარიელია",
     noHistoryDesc = "დაასრულეთ თუნდაც ერთი ვარჯიში სტატისტიკის სანახავად.",
     exportForAi = "ექსპორტი AI-სთვის",
+    progressTitle = "პროგრესი",
+    progressDesc = "წონების გრაფიკები, რეკორდები, კუნთების მოცულობა, კალენდარი",
 
     // Menu & Settings
     menuTitle = "მენიუ",
@@ -133,7 +153,7 @@ val StringsKa = AppStrings(
     quickWeightStepsTitle = "სწრაფი წონის ბიჯები",
     quickWeightStepsDesc = "± წონის ღილაკები მისვლების დიალოგში",
     creatorsLabel = "შემქმნელები: reapman & Antigravity",
-    appVersionLabel = "ვერსია 1.1.4",
+    appVersionLabel = "ვერსია 2.0.1",
 
     // Notification Texts
     notifChannelName = "აქტიური ვარჯიში",

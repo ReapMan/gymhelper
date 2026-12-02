@@ -33,7 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Label
-import androidx.compose.material.icons.filled.AutoAwesome
+
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudDownload
@@ -47,6 +47,11 @@ import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.automirrored.filled.ShowChart
+import androidx.compose.material3.CircularProgressIndicator
+import com.example.gymtracker.R
+import com.example.gymtracker.data.cloud.CloudUploadResult
 import com.example.gymtracker.ui.QuickWeightStepVariant
 import com.example.gymtracker.ui.RestTimerMode
 import androidx.compose.material.icons.filled.Save
@@ -109,6 +114,7 @@ import java.util.Locale
 enum class MenuSubScreen {
     ROOT,
     EXERCISES_DATABASE,
+    PROGRESS,
     AI_EXPORT,
     BACKUP_RESTORE,
     SETTINGS
@@ -159,7 +165,10 @@ fun MenuScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(
                                 Icons.AutoMirrored.Filled.List,
                                 contentDescription = null,
@@ -172,7 +181,43 @@ fun MenuScreen(
                                 Text(strings.exerciseDatabaseDesc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+
+                // КНОПКА «ПРОГРЕСС»
+                Card(
+                    onClick = { subScreen = MenuSubScreen.PROGRESS },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = SurfaceDark)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ShowChart,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(26.dp)
+                            )
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column {
+                                Text(strings.progressTitle, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text(strings.progressDesc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
 
@@ -190,9 +235,12 @@ fun MenuScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(
-                                Icons.Default.AutoAwesome,
+                                Icons.Default.Share,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(26.dp)
@@ -203,7 +251,8 @@ fun MenuScreen(
                                 Text(strings.aiExportDesc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
 
@@ -221,7 +270,10 @@ fun MenuScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(
                                 Icons.Default.CloudUpload,
                                 contentDescription = null,
@@ -234,7 +286,8 @@ fun MenuScreen(
                                 Text(strings.backupRestoreDesc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
 
@@ -252,7 +305,10 @@ fun MenuScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(
                                 Icons.Default.Settings,
                                 contentDescription = null,
@@ -265,7 +321,8 @@ fun MenuScreen(
                                 Text(strings.settingsDesc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
 
@@ -315,6 +372,14 @@ fun MenuScreen(
                 }
                 ExercisesScreen(viewModel = viewModel, modifier = Modifier.fillMaxSize())
             }
+        }
+
+        MenuSubScreen.PROGRESS -> {
+            ProgressScreen(
+                viewModel = viewModel,
+                onBack = { subScreen = MenuSubScreen.ROOT },
+                modifier = modifier
+            )
         }
 
         MenuSubScreen.AI_EXPORT -> {
@@ -377,7 +442,10 @@ fun MenuScreen(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.Language,
                                 contentDescription = null,
@@ -418,7 +486,10 @@ fun MenuScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                                             Text(lang.flag, fontSize = 20.sp)
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Column {
@@ -513,7 +584,10 @@ fun MenuScreen(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.Timer,
                                 contentDescription = null,
@@ -709,7 +783,10 @@ fun MenuScreen(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.FitnessCenter,
                                 contentDescription = null,
@@ -994,7 +1071,10 @@ fun MenuScreen(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.Palette,
                                 contentDescription = null,
@@ -1035,7 +1115,10 @@ fun MenuScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                                             Box(
                                                 modifier = Modifier
                                                     .size(24.dp)
@@ -1270,6 +1353,19 @@ private fun BackupRestoreView(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    val cloudUser by viewModel.cloudUser.collectAsState()
+    val cloudLastBackupTime by viewModel.cloudLastBackupTime.collectAsState()
+    val cloudLastBackupMeta by viewModel.cloudLastBackupMeta.collectAsState()
+    val cloudBackupHistory by viewModel.cloudBackupHistory.collectAsState()
+    val hasPendingCloudBackup by viewModel.hasPendingCloudBackup.collectAsState()
+    val isCloudSyncing by viewModel.isCloudSyncing.collectAsState()
+
+    var blockedCloudInfo by remember { mutableStateOf<CloudUploadResult.BlockedByRicherCloud?>(null) }
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshCloudState()
+    }
+
     var showSuccessDialog by remember { mutableStateOf(false) }
     var successMessage by remember { mutableStateOf("") }
     var showConfirmRestoreDialog by remember { mutableStateOf(false) }
@@ -1323,6 +1419,249 @@ private fun BackupRestoreView(
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(strings.backupRestoreTitle, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        }
+
+        // Карточка: Облачный бэкап (Google / Firebase)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = SurfaceDark)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.CloudUpload,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text("Облачный бэкап (Google / Firebase)", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
+
+                if (cloudUser == null) {
+                    Text(
+                        text = "Войдите через Google, чтобы автоматически сохранять копию базы после каждой завершённой тренировки и восстанавливать её на любом устройстве.",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                val res = viewModel.signInWithGoogle(
+                                    context,
+                                    context.getString(R.string.default_web_client_id)
+                                )
+                                res.onFailure { err ->
+                                    Toast.makeText(
+                                        context,
+                                        "Ошибка входа: ${err.localizedMessage ?: err.message}",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            }
+                        },
+                        enabled = !isCloudSyncing,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        if (isCloudSyncing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        Text("Войти через Google")
+                    }
+                } else {
+                    val user = cloudUser!!
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = user.displayName?.takeIf { it.isNotBlank() } ?: (user.email ?: "Google-аккаунт"),
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (!user.email.isNullOrBlank()) {
+                            Text(
+                                text = user.email,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        val statusText = if (cloudLastBackupTime != null && cloudLastBackupTime!! > 0L) {
+                            val formatted = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
+                                .format(Date(cloudLastBackupTime!!))
+                            val metaSuffix = cloudLastBackupMeta?.takeIf { it.sessionsCount > 0 }?.let {
+                                " · ${it.sessionsCount} трен., ${it.setsCount} подх."
+                            } ?: ""
+                            "Последний бэкап: $formatted$metaSuffix"
+                        } else {
+                            "В облаке пока нет резервной копии"
+                        }
+                        Text(
+                            text = statusText,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        if (hasPendingCloudBackup) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "Есть несинхронизированные изменения — отправятся при появлении сети",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                when (val res = viewModel.backupToCloud(forceOverwrite = false)) {
+                                    is CloudUploadResult.Success -> {
+                                        successMessage = "Резервная копия сохранена в облако!"
+                                        showSuccessDialog = true
+                                    }
+                                    is CloudUploadResult.BlockedByRicherCloud -> {
+                                        blockedCloudInfo = res
+                                    }
+                                    is CloudUploadResult.Failure -> {
+                                        Toast.makeText(
+                                            context,
+                                            "Ошибка облачного бэкапа: ${res.error.localizedMessage ?: res.error.message}",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                }
+                            }
+                        },
+                        enabled = !isCloudSyncing,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        if (isCloudSyncing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        } else {
+                            Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Сохранить в облако сейчас")
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                val res = viewModel.downloadCloudBackupJson()
+                                res.onSuccess { json ->
+                                    jsonToRestore = json
+                                    showConfirmRestoreDialog = true
+                                }.onFailure { err ->
+                                    Toast.makeText(
+                                        context,
+                                        "Ошибка загрузки из облака: ${err.localizedMessage ?: err.message}",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            }
+                        },
+                        enabled = !isCloudSyncing,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Восстановить из облака")
+                    }
+
+                    if (cloudBackupHistory.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "История облачных снимков (${cloudBackupHistory.size}):",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        val snapDateFormat = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
+                        cloudBackupHistory.forEach { snap ->
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = SurfaceVariantDark,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = snapDateFormat.format(Date(snap.updatedAt)),
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = "${snap.sessionsCount} трен. · ${snap.setsCount} подх.",
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    TextButton(
+                                        onClick = {
+                                            scope.launch {
+                                                val res = viewModel.downloadCloudBackupJson(snap.id)
+                                                res.onSuccess { json ->
+                                                    jsonToRestore = json
+                                                    showConfirmRestoreDialog = true
+                                                }.onFailure { err ->
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Ошибка загрузки снимка: ${err.localizedMessage ?: err.message}",
+                                                        Toast.LENGTH_LONG
+                                                    ).show()
+                                                }
+                                            }
+                                        },
+                                        enabled = !isCloudSyncing,
+                                        modifier = Modifier.heightIn(min = 48.dp)
+                                    ) {
+                                        Text("Откатить")
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    TextButton(
+                        onClick = { viewModel.signOutCloud() },
+                        enabled = !isCloudSyncing,
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("Выйти из аккаунта")
+                    }
+                }
+            }
         }
 
         // Карточка: Полный бэкап в JSON
@@ -1393,7 +1732,7 @@ private fun BackupRestoreView(
                 }
 
                 Text(
-                    text = "Импортирует данные из сохраненного бэкапа. Существующие записи будут аккуратно дополнены без потери текущих.",
+                    text = "Импортирует данные и настройки из резервной копии. Текущие локальные данные на устройстве будут заменены.",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1407,17 +1746,63 @@ private fun BackupRestoreView(
                 ) {
                     Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Выбрать файл бэкапа для восстановления")
+                    Text("Выбрать JSON-файл")
                 }
             }
         }
+    }
+
+    if (blockedCloudInfo != null) {
+        val info = blockedCloudInfo!!
+        AlertDialog(
+            onDismissRequest = { blockedCloudInfo = null },
+            title = { Text("В облаке больше данных", fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "В облаке сохранено ${info.cloudSessions} трен. (${info.cloudSets} подх.), " +
+                        "а на этом устройстве сейчас ${info.localSessions} трен. (${info.localSets} подх.). " +
+                        "Перезаписать облачную копию?"
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        blockedCloudInfo = null
+                        scope.launch {
+                            when (val res = viewModel.backupToCloud(forceOverwrite = true)) {
+                                is CloudUploadResult.Success -> {
+                                    successMessage = "Резервная копия сохранена в облако!"
+                                    showSuccessDialog = true
+                                }
+                                is CloudUploadResult.Failure -> {
+                                    Toast.makeText(
+                                        context,
+                                        "Ошибка облачного бэкапа: ${res.error.localizedMessage ?: res.error.message}",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                                else -> {}
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Перезаписать")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { blockedCloudInfo = null }) {
+                    Text("Отмена")
+                }
+            }
+        )
     }
 
     if (showConfirmRestoreDialog) {
         AlertDialog(
             onDismissRequest = { showConfirmRestoreDialog = false },
             title = { Text("Подтверждение восстановления", fontWeight = FontWeight.Bold) },
-            text = { Text("Вы собираетесь импортировать данные из выбранного файла бэкапа. Продолжить?") },
+            text = { Text("Текущие тренировки и настройки на этом устройстве будут заменены данными из выбранного бэкапа. Продолжить?") },
             confirmButton = {
                 Button(
                     onClick = {

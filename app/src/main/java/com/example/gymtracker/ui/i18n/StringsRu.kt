@@ -34,6 +34,8 @@ val StringsRu = AppStrings(
     renameWorkout = "Переименовать тренировку",
     renameWorkoutPlaceholder = "Например: Грудь + Трицепс",
     saveBtn = "Сохранить",
+    minimizeWorkout = "Свернуть тренировку",
+    exerciseMenu = "Меню упражнения",
 
     // Minimized Banner & Status
     workoutRunning = "Идет тренировка",
@@ -41,6 +43,7 @@ val StringsRu = AppStrings(
 
     // Focus View (Active Exercise)
     toRoadmap = "В сценарий",
+    nextExercise = "Следующее",
     exitFocus = "Выйти из фокуса",
     setLabel = "Сет",
     repsLabel = "Повторения",
@@ -48,13 +51,25 @@ val StringsRu = AppStrings(
     kgUnit = "кг",
     repsUnit = "повт.",
     startSet = "Начать подход",
+    setInProgress = "Подход выполняется…",
     finishSet = "Закончить подход",
     recordedSets = "Записанные сеты",
+    recordSetTitle = "Запись подхода",
     noSetsYet = "Подходов пока нет.",
     noSetsYetDesc = "Нажми кнопку ниже, чтобы начать первый сет.",
     restTimer = "Отдых",
     restTimerRunning = "Идет отдых",
+    restFinished = "Отдых завершён",
+    restPlanFormat = "план: %s",
+    restMinus30s = "-30 с",
+    restPlus30s = "+30 с",
+    restPlus1m = "+1 мин",
+    resetTimer = "Сброс таймера",
     prevWorkoutHistory = "Прошлая тренировка:",
+    loadingHistory = "Загрузка истории…",
+    historyLoadError = "Не удалось загрузить историю",
+    retryBtn = "Повторить",
+    okBtn = "OK",
     noHistoryYet = "Ранее это упражнение не выполнялось",
     editNotes = "Заметка к упражнению",
     notesSaved = "Заметка сохранена",
@@ -63,6 +78,9 @@ val StringsRu = AppStrings(
     addVariationBtn = "+ Фишка",
     addVariationTitle = "Новая фишка",
     variationNamePlaceholder = "Например: Дропсет, Узкий хват",
+    tagsLabel = "Теги",
+    addSetNote = "Добавить заметку к подходу",
+    clearNote = "Убрать",
 
     // Set Types & Tags
     setTypeNormal = "Обычный",
@@ -108,6 +126,8 @@ val StringsRu = AppStrings(
     noHistoryTitle = "История пуста",
     noHistoryDesc = "Завершите хотя бы одну тренировку, чтобы увидеть статистику.",
     exportForAi = "Экспорт для ИИ",
+    progressTitle = "Прогресс",
+    progressDesc = "Графики весов, рекорды, объём по мышцам, календарь",
 
     // Menu & Settings
     menuTitle = "Меню",
@@ -133,7 +153,7 @@ val StringsRu = AppStrings(
     quickWeightStepsTitle = "Шаги быстрого веса",
     quickWeightStepsDesc = "Варианты кнопок ± веса в диалогах подходов",
     creatorsLabel = "Создатели: reapman & Antigravity",
-    appVersionLabel = "Версия 1.1.4",
+    appVersionLabel = "Версия 2.0.1",
 
     // Notification Texts
     notifChannelName = "Активная тренировка",

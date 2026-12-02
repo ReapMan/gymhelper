@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -141,7 +142,7 @@ private fun StartWorkoutPanel(
             onClick = onStartLive,
             modifier = Modifier
                 .fillMaxWidth(0.85f)
-                .height(52.dp),
+                .heightIn(min = 52.dp),
             shape = RoundedCornerShape(14.dp)
         ) {
             Icon(Icons.Default.PlayArrow, contentDescription = null)
@@ -156,7 +157,7 @@ private fun StartWorkoutPanel(
             onClick = onStartFromTemplate,
             modifier = Modifier
                 .fillMaxWidth(0.85f)
-                .height(52.dp),
+                .heightIn(min = 52.dp),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
         ) {
@@ -177,7 +178,7 @@ private fun StartWorkoutPanel(
             onClick = onRecordPast,
             modifier = Modifier
                 .fillMaxWidth(0.85f)
-                .height(52.dp),
+                .heightIn(min = 52.dp),
             shape = RoundedCornerShape(14.dp)
         ) {
             Icon(Icons.Default.History, contentDescription = null)

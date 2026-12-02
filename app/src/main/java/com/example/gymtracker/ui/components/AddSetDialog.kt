@@ -1,7 +1,6 @@
 package com.example.gymtracker.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -20,25 +18,30 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -50,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,10 +61,11 @@ import com.example.gymtracker.data.model.ExerciseVariation
 import com.example.gymtracker.ui.i18n.LocalAppStrings
 import com.example.gymtracker.ui.theme.EasyTagColor
 import com.example.gymtracker.ui.theme.FailureTagColor
+import com.example.gymtracker.ui.theme.SurfaceDark
 import com.example.gymtracker.ui.theme.TagColor
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AddSetDialog(
     initialWeight: Float,
@@ -75,23 +80,24 @@ fun AddSetDialog(
     onConfirm: (weight: Float, reps: Int, tags: List<String>, intensity: String, notes: String, variationId: Long?) -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var weight by remember { mutableFloatStateOf(if (initialWeight > 0) initialWeight else 60f) }
     var reps by remember { mutableIntStateOf(if (initialReps > 0) initialReps else 10) }
     var selectedVariationId by remember { mutableStateOf<Long?>(initialVariationId) }
 
-    var showDirectWeightInput by remember { mutableStateOf(false) }
+    var isEditingWeight by remember { mutableStateOf(false) }
     var directWeightText by remember { mutableStateOf("") }
 
-    var showDirectRepsInput by remember { mutableStateOf(false) }
+    var isEditingReps by remember { mutableStateOf(false) }
     var directRepsText by remember { mutableStateOf("") }
 
-    val defaultTagList = remember(availableTags) {
+    val defaultTagList = remember(availableTags, strings) {
         if (availableTags.isNotEmpty()) availableTags else listOf(strings.tagDrop, strings.tagFailure, strings.tagWarmup, strings.tagEasy)
     }
     val selectedTags = remember { mutableStateListOf<String>() }
 
-    val defaultFeelingList = remember(availableFeelings) {
+    val defaultFeelingList = remember(availableFeelings, strings) {
         if (availableFeelings.isNotEmpty()) availableFeelings else listOf(
             strings.setTypeNormal,
             strings.setTypeWarmup,
@@ -103,83 +109,48 @@ fun AddSetDialog(
     var notes by remember { mutableStateOf("") }
     var showNotesInput by remember { mutableStateOf(false) }
 
-    // Прямой ввод веса
-    if (showDirectWeightInput) {
-        AlertDialog(
-            onDismissRequest = { showDirectWeightInput = false },
-            title = { Text(strings.weightLabel) },
-            text = {
-                OutlinedTextField(
-                    value = directWeightText,
-                    onValueChange = { directWeightText = it },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    placeholder = { Text("${if (weight % 1 == 0f) weight.toInt() else weight}") }
-                )
-            },
-            confirmButton = {
-                Button(onClick = {
-                    directWeightText.replace(',', '.').toFloatOrNull()?.let {
-                        weight = (((it * 10).roundToInt()) / 10f).coerceAtLeast(0f)
-                    }
-                    showDirectWeightInput = false
-                }) {
-                    Text("OK")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDirectWeightInput = false }) { Text(strings.cancelBtn) }
-            }
-        )
+    fun applyDirectWeight() {
+        directWeightText.replace(',', '.').toFloatOrNull()?.let {
+            weight = (((it * 10).roundToInt()) / 10f).coerceAtLeast(0f)
+        }
+        isEditingWeight = false
     }
 
-    // Прямой ввод повторений
-    if (showDirectRepsInput) {
-        AlertDialog(
-            onDismissRequest = { showDirectRepsInput = false },
-            title = { Text(strings.repsLabel) },
-            text = {
-                OutlinedTextField(
-                    value = directRepsText,
-                    onValueChange = { directRepsText = it },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    placeholder = { Text("$reps") }
-                )
-            },
-            confirmButton = {
-                Button(onClick = {
-                    directRepsText.toIntOrNull()?.let { if (it > 0) reps = it }
-                    showDirectRepsInput = false
-                }) {
-                    Text("OK")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDirectRepsInput = false }) { Text(strings.cancelBtn) }
-            }
-        )
+    fun applyDirectReps() {
+        directRepsText.toIntOrNull()?.let { if (it > 0) reps = it }
+        isEditingReps = false
     }
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        modifier = Modifier
-            .navigationBarsPadding()
-            .imePadding(),
-        title = {
+        sheetState = sheetState,
+        containerColor = SurfaceDark
+    ) {
+        // Внешний контейнер шторки
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 16.dp)
+        ) {
             Text(
-                strings.recordedSets.ifBlank { "Запись подхода" },
+                text = strings.recordSetTitle,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-        },
-        text = {
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // unslop-anything-ignore unvirtualized-list
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 520.dp)
+                    .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // ВЕС
                 Column {
@@ -188,39 +159,76 @@ fun AddSetDialog(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        FilledTonalIconButton(onClick = {
-                            weight = (((weight - 1.0f) * 10).roundToInt() / 10f).coerceAtLeast(0f)
-                        }) {
-                            Icon(Icons.Default.Remove, "-1")
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            modifier = Modifier
-                                .clickable {
-                                    directWeightText = "${if (weight % 1 == 0f) weight.toInt() else weight}"
-                                    showDirectWeightInput = true
-                                }
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    if (isEditingWeight) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = "${if (weight % 1 == 0f) weight.toInt() else weight} ${strings.kgUnit}",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
+                            OutlinedTextField(
+                                value = directWeightText,
+                                onValueChange = { directWeightText = it },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Decimal,
+                                    imeAction = ImeAction.Done
+                                ),
+                                keyboardActions = KeyboardActions(onDone = { applyDirectWeight() }),
+                                singleLine = true,
+                                placeholder = { Text("${if (weight % 1 == 0f) weight.toInt() else weight}") },
+                                modifier = Modifier.weight(1f)
                             )
+                            IconButton(
+                                onClick = { applyDirectWeight() },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(Icons.Default.Check, contentDescription = strings.saveBtn, tint = MaterialTheme.colorScheme.primary)
+                            }
                         }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            FilledTonalIconButton(
+                                onClick = {
+                                    weight = (((weight - 1.0f) * 10).roundToInt() / 10f).coerceAtLeast(0f)
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(Icons.Default.Remove, "-1 ${strings.kgUnit}")
+                            }
 
-                        FilledTonalIconButton(onClick = {
-                            weight = (((weight + 1.0f) * 10).roundToInt() / 10f)
-                        }) {
-                            Icon(Icons.Default.Add, "+1")
+                            Surface(
+                                onClick = {
+                                    directWeightText = "${if (weight % 1 == 0f) weight.toInt() else weight}"
+                                    isEditingWeight = true
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+                                ) {
+                                    Text(
+                                        text = "${if (weight % 1 == 0f) weight.toInt() else weight} ${strings.kgUnit}",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+
+                            FilledTonalIconButton(
+                                onClick = {
+                                    weight = (((weight + 1.0f) * 10).roundToInt() / 10f)
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(Icons.Default.Add, "+1 ${strings.kgUnit}")
+                            }
                         }
                     }
 
@@ -237,23 +245,24 @@ fun AddSetDialog(
                             val isPlus = step > 0
                             Surface(
                                 onClick = {
+                                    isEditingWeight = false
                                     weight = (((weight + step) * 10).roundToInt() / 10f).coerceAtLeast(0f)
                                 },
                                 shape = RoundedCornerShape(10.dp),
-                                color = if (isPlus) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) 
-                                        else MaterialTheme.colorScheme.surfaceVariant,
+                                color = if (isPlus) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                                else MaterialTheme.colorScheme.surfaceVariant,
                                 border = BorderStroke(
-                                    1.dp, 
-                                    if (isPlus) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) 
+                                    1.dp,
+                                    if (isPlus) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                                     else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                                 ),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(44.dp)
+                                    .heightIn(min = 48.dp)
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
-                                    modifier = Modifier.fillMaxSize()
+                                    modifier = Modifier.padding(horizontal = 2.dp, vertical = 10.dp)
                                 ) {
                                     Text(
                                         text = label,
@@ -274,35 +283,72 @@ fun AddSetDialog(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        FilledTonalIconButton(onClick = { if (reps > 1) reps -= 1 }) {
-                            Icon(Icons.Default.Remove, "-1")
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            modifier = Modifier
-                                .clickable {
-                                    directRepsText = "$reps"
-                                    showDirectRepsInput = true
-                                }
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    if (isEditingReps) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = "$reps ${strings.repsUnit}",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
+                            OutlinedTextField(
+                                value = directRepsText,
+                                onValueChange = { directRepsText = it },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Number,
+                                    imeAction = ImeAction.Done
+                                ),
+                                keyboardActions = KeyboardActions(onDone = { applyDirectReps() }),
+                                singleLine = true,
+                                placeholder = { Text("$reps") },
+                                modifier = Modifier.weight(1f)
                             )
+                            IconButton(
+                                onClick = { applyDirectReps() },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(Icons.Default.Check, contentDescription = strings.saveBtn, tint = MaterialTheme.colorScheme.primary)
+                            }
                         }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            FilledTonalIconButton(
+                                onClick = { if (reps > 1) reps -= 1 },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(Icons.Default.Remove, "-1 ${strings.repsUnit}")
+                            }
 
-                        FilledTonalIconButton(onClick = { reps += 1 }) {
-                            Icon(Icons.Default.Add, "+1")
+                            Surface(
+                                onClick = {
+                                    directRepsText = "$reps"
+                                    isEditingReps = true
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+                                ) {
+                                    Text(
+                                        text = "$reps ${strings.repsUnit}",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+
+                            FilledTonalIconButton(
+                                onClick = { reps += 1 },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(Icons.Default.Add, "+1 ${strings.repsUnit}")
+                            }
                         }
                     }
                 }
@@ -338,7 +384,7 @@ fun AddSetDialog(
                     }
                 }
 
-                // ТИП ПОДХОДА / ОЩУЩЕНИЕ (если включено в настройках)
+                // ТИП ПОДХОДА / ОЩУЩЕНИЕ
                 if (isTagsEnabled) {
                     Column {
                         Text(
@@ -367,7 +413,7 @@ fun AddSetDialog(
                     // ТЕГИ ПОДХОДА
                     Column {
                         Text(
-                            text = "Теги",
+                            text = strings.tagsLabel,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -398,7 +444,7 @@ fun AddSetDialog(
                     }
                 }
 
-                // КОМПАКТНАЯ ЗАМЕТКА (кнопка с карандашиком, экономящая место)
+                // ЗАМЕТКА К ПОДХОДУ
                 if (!showNotesInput && notes.isBlank()) {
                     TextButton(
                         onClick = { showNotesInput = true },
@@ -406,7 +452,7 @@ fun AddSetDialog(
                     ) {
                         Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Добавить заметку к подходу", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(strings.addSetNote, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } else {
                     OutlinedTextField(
@@ -414,11 +460,14 @@ fun AddSetDialog(
                         onValueChange = { notes = it },
                         label = { Text(strings.workoutNotesPlaceholder) },
                         trailingIcon = {
-                            IconButton(onClick = {
-                                notes = ""
-                                showNotesInput = false
-                            }) {
-                                Icon(Icons.Default.Close, contentDescription = "Убрать", modifier = Modifier.size(16.dp))
+                            IconButton(
+                                onClick = {
+                                    notes = ""
+                                    showNotesInput = false
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(Icons.Default.Close, contentDescription = strings.clearNote, modifier = Modifier.size(18.dp))
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -426,20 +475,36 @@ fun AddSetDialog(
                     )
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onConfirm(weight, reps, selectedTags.toList(), selectedIntensity, notes.trim(), selectedVariationId)
-                }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(strings.saveBtn)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(strings.cancelBtn)
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(strings.cancelBtn)
+                }
+                Button(
+                    onClick = {
+                        if (isEditingWeight) applyDirectWeight()
+                        if (isEditingReps) applyDirectReps()
+                        onConfirm(weight, reps, selectedTags.toList(), selectedIntensity, notes.trim(), selectedVariationId)
+                    },
+                    modifier = Modifier
+                        .weight(1.5f)
+                        .heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(strings.saveBtn, fontWeight = FontWeight.Bold)
+                }
             }
         }
-    )
+    }
 }

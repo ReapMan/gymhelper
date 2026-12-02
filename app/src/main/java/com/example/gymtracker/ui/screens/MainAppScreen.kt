@@ -2,7 +2,6 @@ package com.example.gymtracker.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,7 +20,7 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -141,7 +139,7 @@ fun MainAppScreen(
                         NavigationBarItem(
                             selected = currentTab == ScreenTab.MENU,
                             onClick = { viewModel.switchTab(ScreenTab.MENU) },
-                            icon = { Icon(Icons.Default.Menu, contentDescription = strings.navMenu) },
+                            icon = { Icon(Icons.Default.MoreHoriz, contentDescription = strings.navMenu) },
                             label = {
                                 Text(
                                     strings.navMenu,
@@ -185,10 +183,10 @@ fun WorkoutRunningBanner(
     }
 
     Card(
+        onClick = onReturn,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 6.dp)
-            .clickable { onReturn() }
             .border(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                 shape = RoundedCornerShape(16.dp)
@@ -247,12 +245,11 @@ fun WorkoutRunningBanner(
                 }
             }
 
-            // Правая часть: Горизонтальный таймер-чип с моноширинным шрифтом + кнопка перехода
+            // Правая часть: Горизонтальный таймер-чип с моноширинным шрифтом + шеврон
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
-                modifier = Modifier.clickable { onReturn() }
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -270,7 +267,7 @@ fun WorkoutRunningBanner(
                     Spacer(modifier = Modifier.width(6.dp))
                     Icon(
                         imageVector = Icons.Default.ChevronRight,
-                        contentDescription = strings.returnToWorkout,
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )

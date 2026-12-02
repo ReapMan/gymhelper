@@ -1,8 +1,8 @@
 package com.example.gymtracker.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -28,17 +29,22 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -53,15 +59,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,7 +83,6 @@ import com.example.gymtracker.ui.components.SetRow
 import com.example.gymtracker.ui.i18n.LocalAppStrings
 import com.example.gymtracker.ui.theme.BackgroundDark
 import com.example.gymtracker.ui.theme.PrimaryContainerDark
-import com.example.gymtracker.ui.theme.PrimaryNeon
 import com.example.gymtracker.ui.theme.SecondaryAccent
 import com.example.gymtracker.ui.theme.SurfaceDark
 import com.example.gymtracker.ui.theme.SurfaceVariantDark
@@ -98,11 +103,9 @@ fun ExerciseFocusView(
     val selectedVariation by viewModel.selectedVariation.collectAsState()
     val lastSetHint by viewModel.lastSetHint.collectAsState()
     val sessionSets by viewModel.activeSessionSets.collectAsState()
+    val workoutPlan by viewModel.workoutPlan.collectAsState()
 
-    val currentExerciseSeconds by viewModel.currentExerciseSeconds.collectAsState()
-    val restSeconds by viewModel.restSeconds.collectAsState()
     val isPerformingSet by viewModel.isPerformingSet.collectAsState()
-
     val restTimerMode by viewModel.restTimerMode.collectAsState()
     val targetRestSeconds by viewModel.targetRestSeconds.collectAsState()
     val quickWeightStepsVariant by viewModel.quickWeightStepsVariant.collectAsState()
@@ -111,7 +114,13 @@ fun ExerciseFocusView(
     val availableFeelings by viewModel.availableFeelings.collectAsState()
     val availableTags by viewModel.availableTags.collectAsState()
 
-    val exerciseSets = sessionSets.filter { it.exerciseId == exercise.id }
+    val exerciseSets = remember(sessionSets, exercise.id) {
+        sessionSets.filter { it.exerciseId == exercise.id }
+    }
+    val hasNextExercise = remember(workoutPlan, exercise.id) {
+        val currentIndex = workoutPlan.indexOfFirst { it.id == exercise.id }
+        currentIndex != -1 && currentIndex < workoutPlan.size - 1
+    }
 
     var showAddSetDialog by remember { mutableStateOf(false) }
     var showAddVariationDialog by remember { mutableStateOf(false) }
@@ -119,12 +128,6 @@ fun ExerciseFocusView(
     var showPyramidHistoryDialog by remember { mutableStateOf(false) }
     var setToDelete by remember { mutableStateOf<WorkoutSet?>(null) }
     var setToEdit by remember { mutableStateOf<WorkoutSet?>(null) }
-
-    fun formatSeconds(sec: Long): String {
-        val m = sec / 60
-        val s = sec % 60
-        return "%02d:%02d".format(m, s)
-    }
 
     BackHandler {
         viewModel.exitExerciseFocus()
@@ -138,7 +141,7 @@ fun ExerciseFocusView(
                 top = 8.dp
             )
         ) {
-            // ВЕРХНИЙ БАР: К СЦЕНАРИЮ + ТАЙМЕР
+            // ВЕРХНИЙ БАР: К СЦЕНАРИЮ + ТАЙМЕР УПРАЖНЕНИЯ
             item {
                 Row(
                     modifier = Modifier
@@ -150,8 +153,8 @@ fun ExerciseFocusView(
                     IconButton(
                         onClick = { viewModel.exitExerciseFocus() },
                         modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(12.dp))
                             .background(SurfaceDark)
                     ) {
                         Icon(
@@ -161,23 +164,9 @@ fun ExerciseFocusView(
                         )
                     }
 
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = exercise.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = formatSeconds(currentExerciseSeconds),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                    ExerciseElapsedBadge(viewModel = viewModel)
 
-                    Spacer(modifier = Modifier.size(42.dp))
+                    Spacer(modifier = Modifier.size(48.dp))
                 }
             }
 
@@ -223,10 +212,15 @@ fun ExerciseFocusView(
                                     text = exercise.name,
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Black,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            IconButton(onClick = { showEditNotesDialog = true }) {
+                            IconButton(
+                                onClick = { showEditNotesDialog = true },
+                                modifier = Modifier.size(48.dp)
+                            ) {
                                 Icon(
                                     Icons.Default.Edit,
                                     contentDescription = strings.editNotes,
@@ -237,11 +231,23 @@ fun ExerciseFocusView(
 
                         // Заметка к упражнению
                         if (exercise.notes.isNotBlank()) {
-                            Text(
-                                text = "📝 ${exercise.notes}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.EditNote,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = exercise.notes,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
 
                         // Фишки (вариации хвата/техники)
@@ -253,7 +259,10 @@ fun ExerciseFocusView(
                             color = SecondaryAccent
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             item {
                                 FilterChip(
                                     selected = selectedVariation == null,
@@ -264,7 +273,7 @@ fun ExerciseFocusView(
                                     )
                                 )
                             }
-                            items(exerciseVariations) { v ->
+                            items(exerciseVariations, key = { it.id }) { v ->
                                 FilterChip(
                                     selected = selectedVariation?.id == v.id,
                                     onClick = { viewModel.selectVariation(v) },
@@ -277,7 +286,7 @@ fun ExerciseFocusView(
                             item {
                                 IconButton(
                                     onClick = { showAddVariationDialog = true },
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(Icons.Default.Add, contentDescription = strings.addVariationBtn)
                                 }
@@ -296,11 +305,13 @@ fun ExerciseFocusView(
                                     onClick = { showPyramidHistoryDialog = true },
                                     color = PrimaryContainerDark.copy(alpha = 0.5f),
                                     shape = RoundedCornerShape(8.dp),
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 40.dp)
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                                     ) {
                                         Icon(
                                             Icons.Default.Info,
@@ -334,8 +345,8 @@ fun ExerciseFocusView(
                                     containerColor = SurfaceVariantDark,
                                     contentColor = MaterialTheme.colorScheme.onSurface
                                 ),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                modifier = Modifier.height(34.dp)
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.heightIn(min = 40.dp)
                             ) {
                                 Icon(
                                     Icons.Default.History,
@@ -355,155 +366,15 @@ fun ExerciseFocusView(
                 }
             }
 
-            // БЛОК ТАЙМЕРА: СЕТ / ОТДЫХ
+            // БЛОК ТАЙМЕРА: СЕТ / ОТДЫХ (изолирован, чтобы не перерисовывать весь экран раз в секунду)
             item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isPerformingSet) {
-                            PrimaryContainerDark
-                        } else {
-                            SurfaceVariantDark
-                        }
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        if (isPerformingSet) {
-                            Text(
-                                text = "🔥 ${strings.setLabel} #${exerciseSets.size + 1}",
-                                fontWeight = FontWeight.Black,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontSize = 18.sp,
-                                letterSpacing = 1.sp
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = strings.startSet,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            if (restTimerMode == RestTimerMode.COUNTDOWN) {
-                                val remaining = targetRestSeconds - restSeconds
-                                val isOver = remaining <= 0
-
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Text(
-                                        text = if (isOver) "🔔 Отдых завершён!" else "⏳ ${strings.restTimer}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (isOver) MaterialTheme.colorScheme.primary else TagColor,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = "(план: ${formatSeconds(targetRestSeconds)})",
-                                        fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.height(4.dp))
-
-                                Text(
-                                    text = if (isOver) "+${formatSeconds(kotlin.math.abs(remaining))}" else formatSeconds(remaining),
-                                    fontSize = 38.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = if (isOver) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                )
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                // Быстрые кнопки управления временем отдыха на лету
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Surface(
-                                        onClick = { viewModel.adjustTargetRestSeconds(-30L) },
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = MaterialTheme.colorScheme.surfaceVariant,
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                                    ) {
-                                        Text(
-                                            text = "-30 с",
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
-
-                                    Surface(
-                                        onClick = { viewModel.adjustTargetRestSeconds(30L) },
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
-                                    ) {
-                                        Text(
-                                            text = "+30 с",
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-
-                                    Surface(
-                                        onClick = { viewModel.adjustTargetRestSeconds(60L) },
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-                                    ) {
-                                        Text(
-                                            text = "+1 мин",
-                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-
-                                    IconButton(
-                                        onClick = { viewModel.resetRestTimer() },
-                                        modifier = Modifier.size(32.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Refresh,
-                                            contentDescription = "Сброс таймера",
-                                            modifier = Modifier.size(16.dp),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            } else {
-                                Text(
-                                    text = strings.restTimer,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = TagColor,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = formatSeconds(restSeconds),
-                                    fontSize = 36.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
-                }
+                RestTimerCard(
+                    viewModel = viewModel,
+                    isPerformingSet = isPerformingSet,
+                    setNumber = exerciseSets.size + 1,
+                    restTimerMode = restTimerMode,
+                    targetRestSeconds = targetRestSeconds
+                )
             }
 
             // СПИСОК ВЫПОЛНЕННЫХ ПОДХОДОВ
@@ -537,8 +408,8 @@ fun ExerciseFocusView(
                     ) {
                         Text(
                             text = "${strings.noSetsYet}\n${strings.noSetsYetDesc}",
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            color = MaterialTheme.colorScheme.outline
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -565,7 +436,7 @@ fun ExerciseFocusView(
                         onClick = { showAddSetDialog = true },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp),
+                            .heightIn(min = 54.dp),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
@@ -587,7 +458,7 @@ fun ExerciseFocusView(
                             onClick = { viewModel.startSet() },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(54.dp),
+                                .heightIn(min = 54.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
@@ -603,12 +474,15 @@ fun ExerciseFocusView(
 
                         OutlinedButton(
                             onClick = { viewModel.goToNextExercise() },
-                            modifier = Modifier.height(54.dp),
+                            modifier = Modifier.heightIn(min = 54.dp),
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Icon(Icons.Default.SkipNext, contentDescription = null)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(strings.toRoadmap, fontSize = 13.sp)
+                            Text(
+                                text = if (hasNextExercise) strings.nextExercise else strings.toRoadmap,
+                                fontSize = 13.sp
+                            )
                         }
                     }
                 }
@@ -632,7 +506,7 @@ fun ExerciseFocusView(
                 quickWeightSteps = quickWeightStepsVariant.steps,
                 onDismiss = { showAddSetDialog = false },
                 onConfirm = { w, r, tags, intensity, notes, varId ->
-                    viewModel.recordSetAndStartRest(w, r, tags, intensity, notes)
+                    viewModel.recordSetAndStartRest(w, r, tags, intensity, notes, varId)
                     showAddSetDialog = false
                 }
             )
@@ -721,37 +595,89 @@ fun ExerciseFocusView(
         // ДИАЛОГ ИСТОРИИ ПРОШЛЫХ ТРЕНИРОВОК
         if (showPyramidHistoryDialog) {
             var historyDays by remember { mutableStateOf<List<ExerciseHistoryDay>>(emptyList()) }
-            LaunchedEffect(exercise.id, selectedVariation?.id) {
-                historyDays = viewModel.loadExerciseHistory(exercise.id, selectedVariation?.id)
+            var isLoading by remember { mutableStateOf(true) }
+            var loadError by remember { mutableStateOf(false) }
+            var reloadKey by remember { mutableIntStateOf(0) }
+            val dateFormatter = remember { SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()) }
+
+            LaunchedEffect(exercise.id, selectedVariation?.id, reloadKey) {
+                isLoading = true
+                loadError = false
+                try {
+                    historyDays = viewModel.loadExerciseHistory(exercise.id, selectedVariation?.id)
+                } catch (_: Exception) {
+                    loadError = true
+                } finally {
+                    isLoading = false
+                }
             }
 
             AlertDialog(
                 onDismissRequest = { showPyramidHistoryDialog = false },
                 title = { Text(strings.prevWorkoutHistory) },
                 text = {
-                    if (historyDays.isEmpty()) {
-                        Text(strings.noHistoryYet)
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(300.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(historyDays) { day ->
-                                val dateStr = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(Date(day.timestamp))
-                                Card(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = CardDefaults.cardColors(containerColor = SurfaceVariantDark)
+                    when {
+                        isLoading -> {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(140.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Column(modifier = Modifier.padding(10.dp)) {
-                                        Text(dateStr, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        day.sets.forEach { s ->
-                                            Text(
-                                                text = "${strings.setLabel} ${s.setNumber}: ${if (s.weightKg % 1 == 0f) s.weightKg.toInt() else s.weightKg} ${strings.kgUnit} × ${s.reps} ${strings.repsUnit}",
-                                                fontSize = 13.sp
-                                            )
+                                    CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                                    Text(
+                                        text = strings.loadingHistory,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                        loadError -> {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = strings.historyLoadError,
+                                    color = MaterialTheme.colorScheme.error,
+                                    textAlign = TextAlign.Center
+                                )
+                                OutlinedButton(onClick = { reloadKey++ }) {
+                                    Text(strings.retryBtn)
+                                }
+                            }
+                        }
+                        historyDays.isEmpty() -> {
+                            Text(strings.noHistoryYet)
+                        }
+                        else -> {
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(300.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(historyDays, key = { it.timestamp }) { day ->
+                                    val dateStr = dateFormatter.format(Date(day.timestamp))
+                                    Card(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = CardDefaults.cardColors(containerColor = SurfaceVariantDark)
+                                    ) {
+                                        Column(modifier = Modifier.padding(10.dp)) {
+                                            Text(dateStr, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            day.sets.forEach { s ->
+                                                Text(
+                                                    text = "${strings.setLabel} ${s.setNumber}: ${if (s.weightKg % 1 == 0f) s.weightKg.toInt() else s.weightKg} ${strings.kgUnit} × ${s.reps} ${strings.repsUnit}",
+                                                    fontSize = 13.sp
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -761,7 +687,7 @@ fun ExerciseFocusView(
                 },
                 confirmButton = {
                     TextButton(onClick = { showPyramidHistoryDialog = false }) {
-                        Text("OK")
+                        Text(strings.okBtn)
                     }
                 }
             )
@@ -793,4 +719,222 @@ fun ExerciseFocusView(
             )
         }
     }
+}
+
+@Composable
+private fun ExerciseElapsedBadge(viewModel: GymViewModel) {
+    val currentExerciseSeconds by viewModel.currentExerciseSeconds.collectAsState()
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = SurfaceDark
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Timer,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = formatExerciseSeconds(currentExerciseSeconds),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+private fun RestTimerCard(
+    viewModel: GymViewModel,
+    isPerformingSet: Boolean,
+    setNumber: Int,
+    restTimerMode: RestTimerMode,
+    targetRestSeconds: Long
+) {
+    val strings = LocalAppStrings.current
+    val restSeconds by viewModel.restSeconds.collectAsState()
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isPerformingSet) {
+                PrimaryContainerDark
+            } else {
+                SurfaceVariantDark
+            }
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (isPerformingSet) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FitnessCenter,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "${strings.setLabel} #$setNumber",
+                        fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 18.sp,
+                        letterSpacing = 1.sp
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = strings.setInProgress,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                if (restTimerMode == RestTimerMode.COUNTDOWN) {
+                    val remaining = targetRestSeconds - restSeconds
+                    val isOver = remaining <= 0
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isOver) Icons.Default.NotificationsActive else Icons.Default.Timer,
+                            contentDescription = null,
+                            tint = if (isOver) MaterialTheme.colorScheme.primary else TagColor,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (isOver) strings.restFinished else strings.restTimer,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (isOver) MaterialTheme.colorScheme.primary else TagColor,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "(${strings.restPlanFormat.format(formatExerciseSeconds(targetRestSeconds))})",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = if (isOver) "+${formatExerciseSeconds(kotlin.math.abs(remaining))}" else formatExerciseSeconds(remaining),
+                        fontSize = 38.sp,
+                        fontWeight = FontWeight.Black,
+                        color = if (isOver) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Быстрые кнопки управления временем отдыха на лету
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            onClick = { viewModel.adjustTargetRestSeconds(-30L) },
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                            modifier = Modifier.heightIn(min = 40.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                Text(
+                                    text = strings.restMinus30s,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+
+                        Surface(
+                            onClick = { viewModel.adjustTargetRestSeconds(30L) },
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                            modifier = Modifier.heightIn(min = 40.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                Text(
+                                    text = strings.restPlus30s,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+
+                        Surface(
+                            onClick = { viewModel.adjustTargetRestSeconds(60L) },
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                            modifier = Modifier.heightIn(min = 40.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                                Text(
+                                    text = strings.restPlus1m,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+
+                        IconButton(
+                            onClick = { viewModel.resetRestTimer() },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Refresh,
+                                contentDescription = strings.resetTimer,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        text = strings.restTimer,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TagColor,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = formatExerciseSeconds(restSeconds),
+                        fontSize = 36.sp,
+                        fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun formatExerciseSeconds(sec: Long): String {
+    val m = sec / 60
+    val s = sec % 60
+    return "%02d:%02d".format(m, s)
 }

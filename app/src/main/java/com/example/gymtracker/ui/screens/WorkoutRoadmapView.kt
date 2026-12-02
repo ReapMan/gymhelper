@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -32,8 +33,6 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
@@ -60,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gymtracker.data.model.Exercise
@@ -70,7 +70,6 @@ import com.example.gymtracker.ui.components.ExercisePickerModal
 import com.example.gymtracker.ui.i18n.LocalAppStrings
 import com.example.gymtracker.ui.theme.BackgroundDark
 import com.example.gymtracker.ui.theme.BorderDark
-import com.example.gymtracker.ui.theme.PrimaryNeon
 import com.example.gymtracker.ui.theme.SurfaceDark
 import com.example.gymtracker.ui.theme.SurfaceVariantDark
 
@@ -86,22 +85,17 @@ fun WorkoutRoadmapView(
     val allExercises by viewModel.exercises.collectAsState()
     val muscleGroups by viewModel.muscleGroups.collectAsState()
     val sessionSets by viewModel.activeSessionSets.collectAsState()
-    val workoutSeconds by viewModel.workoutSeconds.collectAsState()
     val selectedExercise by viewModel.selectedExercise.collectAsState()
-    val isWorkoutMinimized by viewModel.isWorkoutMinimized.collectAsState()
+
+    val setsByExercise = remember(sessionSets) {
+        sessionSets.groupBy { it.exerciseId }
+    }
 
     var showAddExerciseDialog by remember { mutableStateOf(false) }
     var showFinishDialog by remember { mutableStateOf(false) }
     var showRenameDialog by remember { mutableStateOf(false) }
     var exerciseToReplace by remember { mutableStateOf<Exercise?>(null) }
     var exerciseToDeleteFromPlan by remember { mutableStateOf<Exercise?>(null) }
-
-    fun formatSeconds(sec: Long): String {
-        val h = sec / 3600
-        val m = (sec % 3600) / 60
-        val s = sec % 60
-        return if (h > 0) "%02d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
-    }
 
     BackHandler {
         viewModel.minimizeWorkout()
@@ -131,13 +125,13 @@ fun WorkoutRoadmapView(
                         IconButton(
                             onClick = { viewModel.minimizeWorkout() },
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
                                 .background(SurfaceVariantDark)
                         ) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Свернуть тренировку",
+                                contentDescription = strings.minimizeWorkout,
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -146,9 +140,10 @@ fun WorkoutRoadmapView(
                         // Название тренировки + возможность быстро переименовать
                         Column(
                             modifier = Modifier
+                                .weight(1f)
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable { showRenameDialog = true }
-                                .padding(vertical = 2.dp)
+                                .padding(vertical = 4.dp, horizontal = 4.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
@@ -156,30 +151,30 @@ fun WorkoutRoadmapView(
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Icon(
                                     Icons.Default.Edit,
                                     contentDescription = strings.renameWorkout,
-                                    tint = MaterialTheme.colorScheme.outline,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "${strings.totalDuration} ${formatSeconds(workoutSeconds)}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            WorkoutDurationText(viewModel = viewModel)
                         }
                     }
+
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     // Кнопка "+" для добавления упражнения
                     IconButton(
                         onClick = { showAddExerciseDialog = true },
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .background(SurfaceVariantDark)
                     ) {
@@ -225,7 +220,8 @@ fun WorkoutRoadmapView(
                             Button(
                                 onClick = { showAddExerciseDialog = true },
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null)
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -241,7 +237,7 @@ fun WorkoutRoadmapView(
             } else {
                 // СПИСОК УПРАЖНЕНИЙ В РОАДМАПЕ
                 itemsIndexed(workoutPlan, key = { _, ex -> ex.id }) { index, exercise ->
-                    val setsForEx = sessionSets.filter { it.exerciseId == exercise.id }
+                    val setsForEx = setsByExercise[exercise.id].orEmpty()
                     val isCompleted = setsForEx.isNotEmpty() && setsForEx.all { it.isCompleted }
                     val isActive = selectedExercise?.id == exercise.id
 
@@ -281,7 +277,7 @@ fun WorkoutRoadmapView(
                     onClick = { showFinishDialog = true },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp),
+                        .heightIn(min = 54.dp),
                     shape = RoundedCornerShape(27.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = SurfaceVariantDark)
                 ) {
@@ -394,42 +390,76 @@ fun WorkoutRoadmapView(
 
         // ДИАЛОГ ЗАВЕРШЕНИЯ ТРЕНИРОВКИ
         if (showFinishDialog) {
-            var finishNotes by remember { mutableStateOf("") }
-            AlertDialog(
-                onDismissRequest = { showFinishDialog = false },
-                title = { Text(strings.finishWorkoutDialogTitle, fontWeight = FontWeight.Bold) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("${strings.totalDuration}: ${formatSeconds(workoutSeconds)}")
-                        Text(strings.finishWorkoutDialogMsg)
-                        OutlinedTextField(
-                            value = finishNotes,
-                            onValueChange = { finishNotes = it },
-                            label = { Text(strings.workoutNotesPlaceholder) },
-                            modifier = Modifier.fillMaxWidth(),
-                            maxLines = 3
-                        )
-                    }
-                },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            viewModel.finishWorkout(finishNotes)
-                            showFinishDialog = false
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                    ) {
-                        Text(strings.finishBtn, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showFinishDialog = false }) {
-                        Text(strings.cancelBtn)
-                    }
+            FinishWorkoutDialog(
+                viewModel = viewModel,
+                onDismiss = { showFinishDialog = false },
+                onConfirm = { notes ->
+                    viewModel.finishWorkout(notes)
+                    showFinishDialog = false
                 }
             )
         }
     }
+}
+
+@Composable
+private fun WorkoutDurationText(viewModel: GymViewModel) {
+    val strings = LocalAppStrings.current
+    val workoutSeconds by viewModel.workoutSeconds.collectAsState()
+    Text(
+        text = "${strings.totalDuration} ${formatDuration(workoutSeconds)}",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
+private fun FinishWorkoutDialog(
+    viewModel: GymViewModel,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    val strings = LocalAppStrings.current
+    val workoutSeconds by viewModel.workoutSeconds.collectAsState()
+    var finishNotes by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(strings.finishWorkoutDialogTitle, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${strings.totalDuration}: ${formatDuration(workoutSeconds)}")
+                Text(strings.finishWorkoutDialogMsg)
+                OutlinedTextField(
+                    value = finishNotes,
+                    onValueChange = { finishNotes = it },
+                    label = { Text(strings.workoutNotesPlaceholder) },
+                    modifier = Modifier.fillMaxWidth(),
+                    maxLines = 3
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(finishNotes) },
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+            ) {
+                Text(strings.finishBtn, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(strings.cancelBtn)
+            }
+        }
+    )
+}
+
+private fun formatDuration(sec: Long): String {
+    val h = sec / 3600
+    val m = (sec % 3600) / 60
+    val s = sec % 60
+    return if (h > 0) "%02d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
 }
 
 @Composable
@@ -452,9 +482,9 @@ private fun RoadmapExerciseItem(
     val icon = ExerciseIcons.getIcon(exercise.icon)
 
     Card(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
             .border(
                 width = if (isActive) 1.5.dp else 1.dp,
                 color = if (isActive) MaterialTheme.colorScheme.primary else BorderDark,
@@ -468,7 +498,7 @@ private fun RoadmapExerciseItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -512,7 +542,8 @@ private fun RoadmapExerciseItem(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -523,90 +554,58 @@ private fun RoadmapExerciseItem(
                 }
             }
 
-            // ПРАВАЯ ЧАСТЬ: КНОПКИ ВВЕРХ/ВНИЗ И МЕНЮ «ТРИ ТОЧКИ»
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column {
-                    IconButton(
-                        onClick = onMoveUp,
-                        enabled = index > 0,
-                        modifier = Modifier.size(24.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.KeyboardArrowUp,
-                            contentDescription = strings.moveUp,
-                            tint = if (index > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    IconButton(
-                        onClick = onMoveDown,
-                        enabled = index < totalCount - 1,
-                        modifier = Modifier.size(24.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.KeyboardArrowDown,
-                            contentDescription = strings.moveDown,
-                            tint = if (index < totalCount - 1) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+            Box {
+                IconButton(
+                    onClick = { showMenu = true },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        Icons.Default.MoreVert,
+                        contentDescription = strings.exerciseMenu,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
-                Spacer(modifier = Modifier.width(2.dp))
-
-                Box {
-                    IconButton(
-                        onClick = { showMenu = true },
-                        modifier = Modifier.size(30.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.MoreVert,
-                            contentDescription = "Menu",
-                            tint = MaterialTheme.colorScheme.outline
-                        )
-                    }
-
-                    DropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false }
-                    ) {
-                        if (index > 0) {
-                            DropdownMenuItem(
-                                text = { Text(strings.moveUp) },
-                                leadingIcon = { Icon(Icons.Default.ArrowUpward, null) },
-                                onClick = {
-                                    onMoveUp()
-                                    showMenu = false
-                                }
-                            )
-                        }
-                        if (index < totalCount - 1) {
-                            DropdownMenuItem(
-                                text = { Text(strings.moveDown) },
-                                leadingIcon = { Icon(Icons.Default.ArrowDownward, null) },
-                                onClick = {
-                                    onMoveDown()
-                                    showMenu = false
-                                }
-                            )
-                        }
+                DropdownMenu(
+                    expanded = showMenu,
+                    onDismissRequest = { showMenu = false }
+                ) {
+                    if (index > 0) {
                         DropdownMenuItem(
-                            text = { Text(strings.replaceExercise) },
-                            leadingIcon = { Icon(Icons.Default.SwapHoriz, null) },
+                            text = { Text(strings.moveUp) },
+                            leadingIcon = { Icon(Icons.Default.ArrowUpward, null) },
                             onClick = {
-                                onReplace()
-                                showMenu = false
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(strings.deleteFromPlan) },
-                            leadingIcon = { Icon(Icons.Default.Close, null) },
-                            onClick = {
-                                onDelete()
+                                onMoveUp()
                                 showMenu = false
                             }
                         )
                     }
+                    if (index < totalCount - 1) {
+                        DropdownMenuItem(
+                            text = { Text(strings.moveDown) },
+                            leadingIcon = { Icon(Icons.Default.ArrowDownward, null) },
+                            onClick = {
+                                onMoveDown()
+                                showMenu = false
+                            }
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text(strings.replaceExercise) },
+                        leadingIcon = { Icon(Icons.Default.SwapHoriz, null) },
+                        onClick = {
+                            onReplace()
+                            showMenu = false
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(strings.deleteFromPlan) },
+                        leadingIcon = { Icon(Icons.Default.Close, null) },
+                        onClick = {
+                            onDelete()
+                            showMenu = false
+                        }
+                    )
                 }
             }
         }

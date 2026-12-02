@@ -10,9 +10,10 @@ import java.io.File
 
 object GymBackupManager {
 
-    suspend fun createFullBackupJson(gymDao: GymDao): String = withContext(Dispatchers.IO) {
+    suspend fun createFullBackupJson(gymDao: GymDao, context: Context? = null): String = withContext(Dispatchers.IO) {
         val root = JSONObject()
         root.put("version", 1)
+        root.put("formatVersion", 2)
         root.put("app", "GymHelper")
         root.put("timestamp", System.currentTimeMillis())
 
@@ -120,12 +121,72 @@ object GymBackupManager {
         }
         root.put("sets", setsArray)
 
+        // 9. App settings (optional for backward compatibility)
+        if (context != null) {
+            val themePrefs = context.getSharedPreferences("gym_theme_prefs", Context.MODE_PRIVATE)
+            val appPrefs = context.getSharedPreferences("gym_app_prefs", Context.MODE_PRIVATE)
+            val settingsObj = JSONObject()
+            themePrefs.getString("theme_color_id", null)?.let { settingsObj.put("theme_color_id", it) }
+            appPrefs.getString("app_language_code", null)?.let { settingsObj.put("app_language_code", it) }
+            if (appPrefs.contains("workout_notification_enabled")) {
+                settingsObj.put("workout_notification_enabled", appPrefs.getBoolean("workout_notification_enabled", true))
+            }
+            if (appPrefs.contains("is_set_tags_enabled")) {
+                settingsObj.put("is_set_tags_enabled", appPrefs.getBoolean("is_set_tags_enabled", true))
+            }
+            appPrefs.getString("available_feelings_csv", null)?.let { settingsObj.put("available_feelings_csv", it) }
+            appPrefs.getString("available_tags_csv", null)?.let { settingsObj.put("available_tags_csv", it) }
+            appPrefs.getString("quick_weight_steps_variant", null)?.let { settingsObj.put("quick_weight_steps_variant", it) }
+            appPrefs.getString("rest_timer_mode", null)?.let { settingsObj.put("rest_timer_mode", it) }
+            if (appPrefs.contains("default_rest_seconds")) {
+                settingsObj.put("default_rest_seconds", appPrefs.getLong("default_rest_seconds", 60L))
+            }
+            root.put("settings", settingsObj)
+        }
+
         root.toString(2)
+    }
+
+    fun restoreSettingsFromBackupJson(context: Context, jsonString: String) {
+        val settingsObj = runCatching { JSONObject(jsonString).optJSONObject("settings") }.getOrNull() ?: return
+        val themePrefs = context.getSharedPreferences("gym_theme_prefs", Context.MODE_PRIVATE).edit()
+        val appPrefs = context.getSharedPreferences("gym_app_prefs", Context.MODE_PRIVATE).edit()
+
+        if (settingsObj.has("theme_color_id")) {
+            themePrefs.putString("theme_color_id", settingsObj.getString("theme_color_id"))
+        }
+        if (settingsObj.has("app_language_code")) {
+            appPrefs.putString("app_language_code", settingsObj.getString("app_language_code"))
+        }
+        if (settingsObj.has("workout_notification_enabled")) {
+            appPrefs.putBoolean("workout_notification_enabled", settingsObj.getBoolean("workout_notification_enabled"))
+        }
+        if (settingsObj.has("is_set_tags_enabled")) {
+            appPrefs.putBoolean("is_set_tags_enabled", settingsObj.getBoolean("is_set_tags_enabled"))
+        }
+        if (settingsObj.has("available_feelings_csv")) {
+            appPrefs.putString("available_feelings_csv", settingsObj.getString("available_feelings_csv"))
+        }
+        if (settingsObj.has("available_tags_csv")) {
+            appPrefs.putString("available_tags_csv", settingsObj.getString("available_tags_csv"))
+        }
+        if (settingsObj.has("quick_weight_steps_variant")) {
+            appPrefs.putString("quick_weight_steps_variant", settingsObj.getString("quick_weight_steps_variant"))
+        }
+        if (settingsObj.has("rest_timer_mode")) {
+            appPrefs.putString("rest_timer_mode", settingsObj.getString("rest_timer_mode"))
+        }
+        if (settingsObj.has("default_rest_seconds")) {
+            appPrefs.putLong("default_rest_seconds", settingsObj.getLong("default_rest_seconds"))
+        }
+
+        themePrefs.apply()
+        appPrefs.apply()
     }
 
     suspend fun saveAutoBackup(context: Context, gymDao: GymDao) = withContext(Dispatchers.IO) {
         try {
-            val json = createFullBackupJson(gymDao)
+            val json = createFullBackupJson(gymDao, context)
             val file = File(context.filesDir, "gym_backup_auto.json")
             file.writeText(json)
         } catch (_: Exception) {}
