@@ -1,28 +1,25 @@
-<div align="center">
+# 🏋️ GymHelper
 
-# 🏋️‍♂️ GymHelper
+Дневник силовых тренировок для Android 7.0 и новее. Записывайте подходы без интернета, следите за отдыхом и сравнивайте результаты с планом.
 
-**Современный, ультрабыстрый и надежный трекер силовых тренировок для зала**  
-*Создан спортсменами для спортсменов. Чистый оффлайн, AMOLED Dark тема, мгновенный учет подходов и максимальная защита данных.*
+**[Скачать GymHelper 2.1.0 RC (19,3 МиБ)](https://github.com/ReapMan/gymhelper/releases/download/v2.1.0-rc/GymHelper-2.1.0-rc.apk)** · [Описание выпуска](https://github.com/ReapMan/gymhelper/releases/tag/v2.1.0-rc)
 
-<br/>
+Это предварительная версия. Перед обновлением сохраните полную JSON-копию через «Меню → Резервное копирование». Установите APK поверх предыдущей релизной версии. Если Android отклоняет подпись, сохраните установленное приложение и его данные.
 
-[![Version](https://img.shields.io/badge/Version-2.0.1%20Stable-00E676?style=for-the-badge&logo=android)](https://github.com/ReapMan/gymhelper/releases)
-[![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-2979FF?style=for-the-badge&logo=android)](https://github.com/ReapMan/gymhelper)
-[![UI](https://img.shields.io/badge/UI-Jetpack%20Compose%20M3-4285F4?style=for-the-badge&logo=jetpackcompose)](https://developer.android.com/jetpack/compose)
-[![DB](https://img.shields.io/badge/Storage-SQLite%20WAL-00E5FF?style=for-the-badge&logo=sqlite)](https://www.sqlite.org/wal.html)
-[![License](https://img.shields.io/badge/License-MIT-F50057?style=for-the-badge)](LICENSE)
-[![Creator](https://img.shields.io/badge/Creator-reapman-FF9100?style=for-the-badge)](https://github.com/ReapMan)
-[![AI Assistant](https://img.shields.io/badge/AI%20Pair%20Programmer-Antigravity%20(DeepMind)-7C4DFF?style=for-the-badge&logo=google)](https://deepmind.google)
+## Что нового в 2.1.0
 
-<br/>
+- Импортируйте план на один день или неделю из JSON. Начните тренировку сразу или сохраните её на потом.
+- Собирайте суперсеты и дропсеты даже в свободной тренировке. Отдых начинается после нажатия «Закончить подход» или «Закончить круг».
+- Сравнивайте план с фактическим весом и повторами в истории. Для цели 8–12 повторений приложение предложит 12.
+- Продолжайте прерванную тренировку с записанными подходами. Меняйте группы и варианты упражнений.
 
-[![Download APK](https://img.shields.io/badge/⚡%20СКАЧАТЬ%20APK-GymHelper%20v2.0.1%20(19.2%20МБ)-00E676?style=for-the-badge&logo=android&logoColor=black)](https://github.com/ReapMan/gymhelper/raw/main/GymHelper-v2.0.1-reapman.apk)
+## Как получить план от ИИ
 
-</div>
+1. Скопируйте [запрос для нейросети](plans/AI-PROMPT.txt). При желании добавьте экспорт из «Меню → Экспорт для ИИ». Перед отправкой проверьте историю и личные заметки.
+2. Откройте «Программы → Планы и импорт». Вставьте JSON из ответа или выберите файл.
+3. Нажмите «Проверить план», выберите соответствия и запустите нужный день.
 
----
-
+[Подробная инструкция](plans/README.md)
 ## 📸 Скриншоты интерфейса
 
 <div align="center">
@@ -105,47 +102,9 @@
 
 ---
 
-## 📲 Скачать и установить
+## Сборка
 
-| Версия | Ссылка | Размер | Описание |
-| :--- | :--- | :--- | :--- |
-| **v1.1.4 (Latest)** | [**Скачать APK**](https://github.com/ReapMan/gymhelper/raw/main/GymHelper-v1.1.4-reapman.apk) | `13.8 МБ` | Шаг веса 1 кг, увеличенные кнопки (44dp), выбор шагов веса (±0.5/2.5/5 или ±0.3/0.5/2.5), настраиваемый таймер отдыха с вибросигналом и регулировкой на лету (+1 мин / ±30 с) |
-| **v1.1.3** | [**Скачать APK**](https://github.com/ReapMan/gymhelper/raw/main/GymHelper-v1.1.3-reapman.apk) | `14.5 МБ` | Уведомления в шторке с нативным хронометром и таймером, полная мультиязычность (RU/UK/KA) |
-| **v1.0.1** | [**Скачать APK**](https://github.com/ReapMan/gymhelper/raw/main/GymHelper-v1.0.1-reapman.apk) | `14.4 МБ` | Темы оформления, горизонтальный виджет, UI-полировка |
-| **v1.0.0** | [**Скачать APK**](https://github.com/ReapMan/gymhelper/raw/main/GymHelper-v1.0.0-reapman.apk) | `14.4 МБ` | Первый стабильный релиз |
-
-### 💡 Как установить или обновить:
-1. Скачайте файл `GymHelper-v1.1.4-reapman.apk` на Android-смартфон.
-2. Откройте скачанный файл и подтвердите установку (если потребуется, разрешите браузеру установку неизвестных приложений).
-3. **Обновление без потери данных:** новая версия устанавливается поверх предыдущих, бережно сохраняя все тренировки, программы и базу данных.
-
----
-
-## 🛠 Технологический стек
-
-- **Язык разработки:** Kotlin 2.2.10
-- **UI Toolkit:** Jetpack Compose (Material Design 3)
-- **Архитектура:** MVVM (Model-View-ViewModel) + Kotlin Coroutines & StateFlow
-- **База данных:** SQLite 3 (WAL mode, Foreign Keys enforcement)
-- **Сборка:** Gradle 8.x + Android Gradle Plugin 8.9.x
-- **Совместимость:** Android 7.0 (Nougat, API 24) и новее
-
----
-
-## 🏗 Сборка из исходников
-
-```bash
-# Клонирование репозитория
-git clone https://github.com/ReapMan/gymhelper.git
-cd gymhelper
-
-# Сборка релизного APK
-./gradlew assembleRelease
-```
-Собранный APK появится в папке `app/build/outputs/apk/release/`.
-
----
-
+Откройте проект в Android Studio и укажите путь к Android SDK. Для отладочной сборки выполните `./gradlew assembleDebug` или `gradlew.bat assembleDebug` в Windows. Для [релизной сборки](plans/README.md#сборка) нужен собственный ключ подписи.
 ## 👥 Создатели
 
 - 👨‍💻 **Автор и ведущий разработчик:** [reapman](https://github.com/ReapMan)
