@@ -1,6 +1,20 @@
 package com.example.gymtracker.ui.i18n
 
 val StringsKa = AppStrings(
+    stopwatchInfo = "ითვლის დასვენების დროს ნულიდან შეზღუდვის გარეშე",
+    countdownInfo = "დასვენების ბოლოს ტელეფონი ვიბრირებს. დროის შეცვლა ვარჯიშის დროსაც შეიძლება.",
+    editExercise = "ვარჯიშის შეცვლა",
+    editGroup = "ჯგუფის გადარქმევა",
+    groupLabel = "ჯგუფი",
+    groupTitle = "კუნთების ჯგუფები",
+    groupDuplicate = "ეს სახელი უკვე არსებობს",
+    newGroup = "ახალი ჯგუფი",
+    newExercise = "ახალი ვარჯიში",
+    editVariant = "ვარიანტის შეცვლა",
+    exactAlarm = "დასვენების ზუსტი სიგნალის დაშვება",
+    timeLabel = "დაწყება",
+    lengthLabel = "წუთები",
+    saveError = "შენახვა ვერ მოხერხდა. თავიდან გახსენით ვარჯიში.",
     // Bottom Navigation
     navWorkout = "ვარჯიში",
     navPrograms = "პროგრამები",

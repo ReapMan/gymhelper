@@ -3,6 +3,20 @@ package com.example.gymtracker.ui.i18n
 import androidx.compose.runtime.staticCompositionLocalOf
 
 data class AppStrings(
+    val stopwatchInfo: String,
+    val countdownInfo: String,
+    val editExercise: String,
+    val editGroup: String,
+    val groupLabel: String,
+    val groupTitle: String,
+    val groupDuplicate: String,
+    val newGroup: String,
+    val newExercise: String,
+    val editVariant: String,
+    val exactAlarm: String,
+    val timeLabel: String,
+    val lengthLabel: String,
+    val saveError: String,
     // Bottom Navigation
     val navWorkout: String,
     val navPrograms: String,

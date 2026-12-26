@@ -1,4 +1,7 @@
 package com.example.gymtracker.ui.components
+import com.example.gymtracker.ui.theme.GymText
+import com.example.gymtracker.ui.theme.Corners
+import com.example.gymtracker.ui.theme.Space
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -184,7 +187,7 @@ fun EditSetDialog(
                     .fillMaxWidth()
                     .heightIn(max = 520.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(Space.page)
             ) {
                 // ВЕС
                 Column {
@@ -193,7 +196,7 @@ fun EditSetDialog(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(Space.tight))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -206,14 +209,14 @@ fun EditSetDialog(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = Corners.chip,
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                             modifier = Modifier
                                 .clickable {
                                     directWeightText = "${if (weight % 1 == 0f) weight.toInt() else weight}"
                                     showDirectWeightInput = true
                                 }
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                                .padding(horizontal = Space.page, vertical = Space.tight)
                         ) {
                             Text(
                                 text = "${if (weight % 1 == 0f) weight.toInt() else weight} ${strings.kgUnit}",
@@ -229,46 +232,9 @@ fun EditSetDialog(
                         }
                     }
 
-                    // Быстрые шаги веса
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        quickWeightSteps.forEach { step ->
-                            val formatted = if (step % 1f == 0f) step.toInt().toString() else "%.1f".format(java.util.Locale.US, step)
-                            val label = if (step > 0) "+$formatted" else formatted
-                            val isPlus = step > 0
-                            Surface(
-                                onClick = {
-                                    weight = (((weight + step) * 10).roundToInt() / 10f).coerceAtLeast(0f)
-                                },
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (isPlus) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) 
-                                        else MaterialTheme.colorScheme.surfaceVariant,
-                                border = BorderStroke(
-                                    1.dp, 
-                                    if (isPlus) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) 
-                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(44.dp)
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier.fillMaxSize()
-                                ) {
-                                    Text(
-                                        text = label,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isPlus) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-                        }
+                    WeightSteps(quickWeightSteps) { step ->
+                        
+                        weight = (((weight + step) * 10).roundToInt() / 10f).coerceAtLeast(0f)
                     }
                 }
 
@@ -279,7 +245,7 @@ fun EditSetDialog(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(Space.tight))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -290,14 +256,14 @@ fun EditSetDialog(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = Corners.chip,
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                             modifier = Modifier
                                 .clickable {
                                     directRepsText = "$reps"
                                     showDirectRepsInput = true
                                 }
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                                .padding(horizontal = Space.page, vertical = Space.tight)
                         ) {
                             Text(
                                 text = "$reps ${strings.repsUnit}",
@@ -320,23 +286,23 @@ fun EditSetDialog(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(Space.tight))
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Space.tight),
+                            verticalArrangement = Arrangement.spacedBy(Space.tight)
                         ) {
                             FilterChip(
                                 selected = selectedVariationId == null,
                                 onClick = { selectedVariationId = null },
                                 label = { Text(strings.standardVariation) },
-                                shape = RoundedCornerShape(8.dp)
+                                shape = Corners.chip
                             )
                             variations.forEach { v ->
                                 FilterChip(
                                     selected = selectedVariationId == v.id,
                                     onClick = { selectedVariationId = v.id },
                                     label = { Text(v.name) },
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = Corners.chip
                                 )
                             }
                         }
@@ -351,10 +317,10 @@ fun EditSetDialog(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(Space.tight))
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Space.tight),
+                            verticalArrangement = Arrangement.spacedBy(Space.tight)
                         ) {
                             defaultFeelingList.forEach { opt ->
                                 FilterChip(
@@ -363,7 +329,7 @@ fun EditSetDialog(
                                         selectedIntensity = if (selectedIntensity == opt) "" else opt
                                     },
                                     label = { Text(opt) },
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = Corners.chip
                                 )
                             }
                         }
@@ -376,10 +342,10 @@ fun EditSetDialog(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(Space.tight))
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Space.tight),
+                            verticalArrangement = Arrangement.spacedBy(Space.tight)
                         ) {
                             defaultTagList.forEach { tag ->
                                 val isSelected = selectedTags.contains(tag)
@@ -389,7 +355,7 @@ fun EditSetDialog(
                                         if (isSelected) selectedTags.remove(tag) else selectedTags.add(tag)
                                     },
                                     label = { Text(tag) },
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = Corners.chip,
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = when {
                                             tag.contains("Отказ") || tag.contains("Відмова") || tag.contains("ჩავარდნა") -> FailureTagColor.copy(alpha = 0.3f)
@@ -410,8 +376,8 @@ fun EditSetDialog(
                         modifier = Modifier.align(Alignment.Start)
                     ) {
                         Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Добавить заметку к подходу", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(modifier = Modifier.width(Space.tight))
+                        Text("Добавить заметку к подходу", fontSize = GymText.label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } else {
                     OutlinedTextField(

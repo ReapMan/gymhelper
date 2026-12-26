@@ -1,4 +1,8 @@
 package com.example.gymtracker.ui.screens
+import com.example.gymtracker.ui.theme.GymText
+import com.example.gymtracker.ui.theme.Corners
+import com.example.gymtracker.ui.theme.Space
+import com.example.gymtracker.ui.theme.GymSize
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -50,6 +54,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -90,6 +97,9 @@ fun ExercisesScreen(
     var selectedGroupId by remember { mutableStateOf<Long?>(null) }
     var expandedExerciseId by remember { mutableStateOf<Long?>(null) }
 
+    val scope = rememberCoroutineScope()
+    var editing by remember { mutableStateOf<Exercise?>(null) }
+    var groupToEdit by remember { mutableStateOf<MuscleGroup?>(null) }
     var showSimpleAddDialog by remember { mutableStateOf(false) }
     var showAddGroupDialog by remember { mutableStateOf(false) }
 
@@ -103,15 +113,7 @@ fun ExercisesScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showSimpleAddDialog = true },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Добавить упражнение")
-            }
-        }
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -122,27 +124,35 @@ fun ExercisesScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = Space.page, vertical = Space.tight),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Группы упражнений:",
-                    fontSize = 13.sp,
+                    text = strings.groupTitle, modifier = Modifier.weight(1f),
+                    fontSize = GymText.label,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                muscleGroups.find { it.id == selectedGroupId }?.let { group ->
+                    IconButton(onClick = { groupToEdit = group }) {
+                        Icon(Icons.Default.Edit, strings.editGroup)
+                    }
+                }
                 TextButton(onClick = { showAddGroupDialog = true }) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Группа", fontSize = 12.sp)
+                    Spacer(modifier = Modifier.width(Space.tight))
+                    Text(strings.groupLabel, fontSize = GymText.caption)
                 }
+                androidx.compose.material3.FilledIconButton(
+                    onClick = { showSimpleAddDialog = true }, modifier = Modifier.size(GymSize.touch)
+                ) { Icon(Icons.Default.Add, strings.newExercise) }
             }
 
             // Фильтры по группам
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(horizontal = Space.page),
+                horizontalArrangement = Arrangement.spacedBy(Space.small)
             ) {
                 item {
                     FilterChip(
@@ -150,8 +160,8 @@ fun ExercisesScreen(
                         onClick = { selectedGroupId = null },
                         label = { Text("${strings.allMuscleGroups} (${allExercises.size})") },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PrimaryNeon.copy(alpha = 0.2f),
-                            selectedLabelColor = PrimaryNeon
+                            selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                            selectedLabelColor = MaterialTheme.colorScheme.primary
                         )
                     )
                 }
@@ -162,14 +172,14 @@ fun ExercisesScreen(
                         onClick = { selectedGroupId = group.id },
                         label = { Text("${localizeMuscleGroupName(group.name, strings)} ($count)") },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PrimaryNeon.copy(alpha = 0.2f),
-                            selectedLabelColor = PrimaryNeon
+                            selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                            selectedLabelColor = MaterialTheme.colorScheme.primary
                         )
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(Space.inset))
 
             val filteredList = if (selectedGroupId == null) {
                 allExercises
@@ -178,8 +188,8 @@ fun ExercisesScreen(
             }
 
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 80.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                contentPadding = PaddingValues(start = Space.page, end = Space.page, bottom = Space.page),
+                verticalArrangement = Arrangement.spacedBy(Space.inset)
             ) {
                 items(filteredList, key = { it.id }) { exercise ->
                     val groupName = muscleGroups.find { it.id == exercise.muscleGroupId }?.name ?: ""
@@ -188,7 +198,8 @@ fun ExercisesScreen(
 
                     ExerciseAccordionCard(
                         exercise = exercise,
-                        groupName = groupName,
+                        groupName = localizeMuscleGroupName(groupName, strings),
+                        onEdit = { editing = exercise },
                         variations = exerciseVariations,
                         isExpanded = isExpanded,
                         onToggleExpand = {
@@ -224,43 +235,54 @@ fun ExercisesScreen(
         }
 
         // ДИАЛОГ ДОБАВЛЕНИЯ НОВОЙ ГРУППЫ УПРАЖНЕНИЙ
-        if (showAddGroupDialog) {
-            var groupName by remember { mutableStateOf("") }
+        if (showAddGroupDialog || groupToEdit != null) {
+            val current = groupToEdit
+            var groupName by rememberSaveable(current?.id) { mutableStateOf(current?.name.orEmpty()) }
+            val duplicate = muscleGroups.any { it.id != current?.id && it.name.equals(groupName.trim(), true) }
+            val close = { groupToEdit = null; showAddGroupDialog = false }
             AlertDialog(
-                onDismissRequest = { showAddGroupDialog = false },
-                title = { Text("Новая группа упражнений") },
+                onDismissRequest = close,
+                title = { Text(if (current == null) strings.newGroup else strings.editGroup) },
                 text = {
                     OutlinedTextField(
                         value = groupName,
                         onValueChange = { groupName = it },
-                        label = { Text("Название (например: Пресс, Шея, Кардио)") },
+                        label = { Text(strings.groupLabel) },
+                        isError = duplicate, supportingText = { if (duplicate) Text(strings.groupDuplicate) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                 },
                 confirmButton = {
-                    Button(onClick = {
-                        if (groupName.isNotBlank()) {
+                    Button(enabled = groupName.isNotBlank() && !duplicate, onClick = {
+                        if (current == null) {
                             viewModel.addMuscleGroup(groupName.trim())
-                            showAddGroupDialog = false
+                            close()
+                        } else scope.launch {
+                            if (viewModel.renameGroup(current.id, groupName.trim())) close()
                         }
                     }) {
-                        Text("Создать")
+                        Text(strings.saveBtn)
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showAddGroupDialog = false }) { Text("Отмена") }
+                    TextButton(onClick = close) { Text(strings.cancelBtn) }
                 }
             )
         }
 
         // УПРОЩЕННЫЙ ДИАЛОГ ДОБАВЛЕНИЯ УПРАЖНЕНИЯ
-        if (showSimpleAddDialog) {
+        if (showSimpleAddDialog || editing != null) {
+            val current = editing
             SimpleAddExerciseModal(
                 muscleGroups = muscleGroups,
-                onDismiss = { showSimpleAddDialog = false },
+                initial = current, defaultGroup = selectedGroupId,
+                onDismiss = { showSimpleAddDialog = false; editing = null },
                 onConfirm = { name, gId ->
-                    viewModel.addExerciseSimple(name, gId)
+                    if (current == null) viewModel.addExerciseSimple(name, gId)
+                    else viewModel.updateExerciseFull(current.id, name, current.notes, current.icon, gId)
+                    if (selectedGroupId != null) selectedGroupId = gId
+                    editing = null
                     showSimpleAddDialog = false
                 }
             )
@@ -284,7 +306,7 @@ fun ExercisesScreen(
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { exerciseToDelete = null }) { Text("Отмена") }
+                    TextButton(onClick = { exerciseToDelete = null }) { Text(strings.cancelBtn) }
                 }
             )
         }
@@ -308,7 +330,7 @@ fun ExercisesScreen(
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { variationToDelete = null }) { Text("Отмена") }
+                    TextButton(onClick = { variationToDelete = null }) { Text(strings.cancelBtn) }
                 }
             )
         }
@@ -319,7 +341,7 @@ fun ExercisesScreen(
             var editName by remember { mutableStateOf(v.name) }
             AlertDialog(
                 onDismissRequest = { variationToRename = null },
-                title = { Text("Изменить фишку", fontWeight = FontWeight.Bold) },
+                title = { Text(strings.editVariant, fontWeight = FontWeight.Bold) },
                 text = {
                     OutlinedTextField(
                         value = editName,
@@ -339,11 +361,11 @@ fun ExercisesScreen(
                         },
                         enabled = editName.isNotBlank()
                     ) {
-                        Text("Сохранить")
+                        Text(strings.saveBtn)
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { variationToRename = null }) { Text("Отмена") }
+                    TextButton(onClick = { variationToRename = null }) { Text(strings.cancelBtn) }
                 }
             )
         }
@@ -356,6 +378,7 @@ private fun ExerciseAccordionCard(
     groupName: String,
     variations: List<ExerciseVariation>,
     isExpanded: Boolean,
+    onEdit: () -> Unit,
     onToggleExpand: () -> Unit,
     onIconSelected: (String) -> Unit,
     onSaveNotes: (String) -> Unit,
@@ -364,19 +387,20 @@ private fun ExerciseAccordionCard(
     onDeleteVariationClick: (ExerciseVariation) -> Unit,
     onDeleteExerciseClick: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var notesText by remember(exercise.notes) { mutableStateOf(exercise.notes) }
     var newVarText by remember { mutableStateOf("") }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = Corners.card,
         colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-        border = if (isExpanded) androidx.compose.foundation.BorderStroke(1.dp, PrimaryNeon.copy(alpha = 0.5f)) else null
+        border = if (isExpanded) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) else null
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp)
+                .padding(Space.page)
         ) {
             // ШАПКА КАРТОЧКИ (ВСЕГДА ВИДНА, НАЖАТИЕ РАСКРЫВАЕТ ШТОРКУ)
             Row(
@@ -393,7 +417,7 @@ private fun ExerciseAccordionCard(
                     // АВАТАР-ИКОНКА УПРАЖНЕНИЯ
                     Surface(
                         shape = CircleShape,
-                        color = if (isExpanded) PrimaryNeon.copy(alpha = 0.2f) else SurfaceVariantDark,
+                        color = if (isExpanded) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else SurfaceVariantDark,
                         modifier = Modifier.size(42.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -406,7 +430,7 @@ private fun ExerciseAccordionCard(
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(Space.inset))
 
                     Column {
                         Text(
@@ -415,7 +439,7 @@ private fun ExerciseAccordionCard(
                             fontWeight = FontWeight.Bold,
                             color = if (isExpanded) PrimaryNeon else MaterialTheme.colorScheme.onSurface
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(Space.fine))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (groupName.isNotBlank()) {
                                 Text(
@@ -427,7 +451,7 @@ private fun ExerciseAccordionCard(
                                 Text(
                                     text = " • ",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.outline
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Text(
@@ -442,12 +466,12 @@ private fun ExerciseAccordionCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
                         onClick = onDeleteExerciseClick,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(GymSize.touch)
                     ) {
                         Icon(
                             Icons.Default.Delete,
                             contentDescription = "Удалить упражнение",
-                            tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -455,7 +479,7 @@ private fun ExerciseAccordionCard(
                     Icon(
                         imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                         contentDescription = if (isExpanded) "Свернуть" else "Развернуть",
-                        tint = if (isExpanded) PrimaryNeon else MaterialTheme.colorScheme.outline,
+                        tint = if (isExpanded) PrimaryNeon else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -466,40 +490,46 @@ private fun ExerciseAccordionCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                        .padding(top = Space.inset),
+                    verticalArrangement = Arrangement.spacedBy(Space.page)
                 ) {
                     HorizontalDivider(color = BorderDark)
+
+                    TextButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.Edit, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(LocalAppStrings.current.editExercise)
+                    }
 
                     // 1. ВЫБОР ИКОНКИ ДЛЯ УПРАЖНЕНИЯ
                     Column {
                         Text(
                             text = "Иконка упражнения:",
-                            fontSize = 12.sp,
+                            fontSize = GymText.caption,
                             fontWeight = FontWeight.Bold,
                             color = SecondaryAccent
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(Space.tight))
                         LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            contentPadding = PaddingValues(vertical = 2.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Space.small),
+                            contentPadding = PaddingValues(vertical = Space.fine)
                         ) {
                             items(ExerciseIcons.allIcons) { iconItem ->
                                 val isSelected = exercise.icon == iconItem.key
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (isSelected) PrimaryNeon.copy(alpha = 0.25f) else SurfaceVariantDark,
+                                    shape = Corners.control,
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f) else SurfaceVariantDark,
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(Corners.control)
                                         .clickable { onIconSelected(iconItem.key) }
                                         .border(
                                             width = if (isSelected) 1.5.dp else 1.dp,
                                             color = if (isSelected) PrimaryNeon else BorderDark,
-                                            shape = RoundedCornerShape(10.dp)
+                                            shape = Corners.control
                                         )
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        modifier = Modifier.padding(horizontal = Space.inset, vertical = Space.tight),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
@@ -508,10 +538,10 @@ private fun ExerciseAccordionCard(
                                             tint = if (isSelected) PrimaryNeon else MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(16.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Spacer(modifier = Modifier.width(Space.tight))
                                         Text(
                                             text = iconItem.title,
-                                            fontSize = 11.sp,
+                                            fontSize = GymText.caption,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                             color = if (isSelected) PrimaryNeon else MaterialTheme.colorScheme.onSurface
                                         )
@@ -525,11 +555,11 @@ private fun ExerciseAccordionCard(
                     Column {
                         Text(
                             text = "Памятка / настройки тренажера:",
-                            fontSize = 12.sp,
+                            fontSize = GymText.caption,
                             fontWeight = FontWeight.Bold,
                             color = SecondaryAccent
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(Space.tight))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
@@ -537,14 +567,14 @@ private fun ExerciseAccordionCard(
                             OutlinedTextField(
                                 value = notesText,
                                 onValueChange = { notesText = it },
-                                placeholder = { Text("Сиденье 4, угол 30°, упор 2...", fontSize = 13.sp) },
+                                placeholder = { Text("Сиденье 4, угол 30°, упор 2...", fontSize = GymText.label) },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(Space.small))
                             Button(
                                 onClick = { onSaveNotes(notesText.trim()) },
-                                shape = RoundedCornerShape(10.dp)
+                                shape = Corners.control
                             ) {
                                 Text("ОК")
                             }
@@ -560,38 +590,38 @@ private fun ExerciseAccordionCard(
                         ) {
                             Text(
                                 text = "Фишки (рукояти, углы, хваты):",
-                                fontSize = 12.sp,
+                                fontSize = GymText.caption,
                                 fontWeight = FontWeight.Bold,
                                 color = SecondaryAccent
                             )
                             Text(
                                 text = "${variations.size} шт.",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.outline
+                                fontSize = GymText.caption,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(Space.tight))
 
                         if (variations.isEmpty()) {
                             Text(
                                 text = "Фишки пока не добавлены. Добавь первую ниже (например: прямая рукоять, канаты, узкий хват).",
-                                fontSize = 12.sp,
+                                fontSize = GymText.caption,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(vertical = 4.dp)
+                                modifier = Modifier.padding(vertical = Space.tight)
                             )
                         } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Space.tight)) {
                                 variations.forEach { v ->
                                     Card(
                                         modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = Corners.control,
                                         colors = CardDefaults.cardColors(containerColor = SurfaceVariantDark)
                                     ) {
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                                .padding(horizontal = Space.inset, vertical = Space.tight),
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
@@ -601,13 +631,13 @@ private fun ExerciseAccordionCard(
                                             ) {
                                                 Surface(
                                                     shape = CircleShape,
-                                                    color = PrimaryNeon.copy(alpha = 0.15f),
+                                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                                                     modifier = Modifier.size(8.dp)
                                                 ) {}
-                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Spacer(modifier = Modifier.width(Space.small))
                                                 Text(
                                                     text = v.name,
-                                                    fontSize = 13.sp,
+                                                    fontSize = GymText.label,
                                                     fontWeight = FontWeight.Medium,
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
@@ -616,19 +646,19 @@ private fun ExerciseAccordionCard(
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 IconButton(
                                                     onClick = { onRenameVariationClick(v) },
-                                                    modifier = Modifier.size(30.dp)
+                                                    modifier = Modifier.size(GymSize.touch)
                                                 ) {
                                                     Icon(
                                                         Icons.Default.Edit,
-                                                        contentDescription = "Переименовать фишку",
-                                                        tint = MaterialTheme.colorScheme.outline,
+                                                        contentDescription = strings.editVariant,
+                                                        tint = MaterialTheme.colorScheme.primary,
                                                         modifier = Modifier.size(16.dp)
                                                     )
                                                 }
 
                                                 IconButton(
                                                     onClick = { onDeleteVariationClick(v) },
-                                                    modifier = Modifier.size(30.dp)
+                                                    modifier = Modifier.size(GymSize.touch)
                                                 ) {
                                                     Icon(
                                                         Icons.Default.Close,
@@ -644,7 +674,7 @@ private fun ExerciseAccordionCard(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(Space.small))
 
                         // ПОЛЕ ДОБАВЛЕНИЯ НОВОЙ ФИШКИ
                         Row(
@@ -654,11 +684,11 @@ private fun ExerciseAccordionCard(
                             OutlinedTextField(
                                 value = newVarText,
                                 onValueChange = { newVarText = it },
-                                placeholder = { Text("Новая фишка...", fontSize = 13.sp) },
+                                placeholder = { Text("Новая фишка...", fontSize = GymText.label) },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(Space.small))
                             Button(
                                 onClick = {
                                     if (newVarText.isNotBlank()) {
@@ -666,7 +696,7 @@ private fun ExerciseAccordionCard(
                                         newVarText = ""
                                     }
                                 },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = Corners.control,
                                 enabled = newVarText.isNotBlank()
                             ) {
                                 Text("+")
@@ -682,25 +712,27 @@ private fun ExerciseAccordionCard(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SimpleAddExerciseModal(
+    initial: Exercise?, defaultGroup: Long?,
     muscleGroups: List<MuscleGroup>,
     onDismiss: () -> Unit,
     onConfirm: (name: String, muscleGroupId: Long) -> Unit
 ) {
-    var name by remember { mutableStateOf("") }
-    var selectedGroupId by remember { mutableStateOf(muscleGroups.firstOrNull()?.id ?: 1L) }
+    val strings = LocalAppStrings.current
+    var name by rememberSaveable(initial?.id) { mutableStateOf(initial?.name.orEmpty()) }
+    var selectedGroupId by rememberSaveable(initial?.id) { mutableStateOf(initial?.muscleGroupId ?: defaultGroup ?: muscleGroups.firstOrNull()?.id ?: -1L) }
     var expanded by remember { mutableStateOf(false) }
 
-    val selectedGroupName = muscleGroups.find { it.id == selectedGroupId }?.name ?: "Выбери группу"
+    val selectedGroupName = muscleGroups.find { it.id == selectedGroupId }?.let { localizeMuscleGroupName(it.name, strings) } ?: strings.selectMuscleGroup
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Новое упражнение", fontWeight = FontWeight.Bold) },
+        title = { Text(if (initial == null) strings.newExercise else strings.editExercise, fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.inset), modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Название упражнения") },
+                    label = { Text(strings.newExerciseNamePlaceholder) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -713,7 +745,7 @@ private fun SimpleAddExerciseModal(
                         value = selectedGroupName,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Группа мышц") },
+                        label = { Text(strings.selectMuscleGroup) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                         modifier = Modifier
                             .menuAnchor()
@@ -725,7 +757,7 @@ private fun SimpleAddExerciseModal(
                     ) {
                         muscleGroups.forEach { group ->
                             DropdownMenuItem(
-                                text = { Text(group.name) },
+                                text = { Text(localizeMuscleGroupName(group.name, strings)) },
                                 onClick = {
                                     selectedGroupId = group.id
                                     expanded = false
@@ -743,13 +775,13 @@ private fun SimpleAddExerciseModal(
                         onConfirm(name.trim(), selectedGroupId)
                     }
                 },
-                enabled = name.isNotBlank()
+                enabled = name.isNotBlank() && muscleGroups.any { it.id == selectedGroupId }
             ) {
-                Text("Сохранить")
+                Text(strings.saveBtn)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена") }
+            TextButton(onClick = onDismiss) { Text(strings.cancelBtn) }
         }
     )
 }

@@ -20,12 +20,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import com.example.gymtracker.plan.*
 
-class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION), GymDao {
+class GymDatabaseHelper(context: Context, databaseName: String = DATABASE_NAME) : SQLiteOpenHelper(context, databaseName, null, DATABASE_VERSION), GymDao {
 
     companion object {
         private const val DATABASE_NAME = "gym_tracker_v3.db"
-        private const val DATABASE_VERSION = 1
+        private const val DATABASE_VERSION = 2
 
         @Volatile
         private var instance: GymDatabaseHelper? = null
@@ -46,11 +47,138 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
     private val templatesFlow = MutableStateFlow<List<WorkoutTemplate>>(emptyList())
     private var currentObservedSessionId: Long = -1
 
+    private fun createPlanTable(db: SQLiteDatabase) {
+        db.execSQL("""CREATE TABLE plan_documents (
+            docKey TEXT PRIMARY KEY NOT NULL,
+            sessionId INTEGER UNIQUE REFERENCES workout_sessions(id) ON DELETE CASCADE,
+            payload TEXT NOT NULL
+        )""")
+    }
+
+    private val planFlow = MutableStateFlow<List<PlanRow>>(emptyList())
+    override val planRows get() = planFlow.asStateFlow()
+
+    private fun refreshPlans() {
+        planFlow.value = readableDatabase.rawQuery("SELECT docKey, sessionId, payload FROM plan_documents ORDER BY rowid DESC", null).use { c ->
+            buildList {
+                while (c.moveToNext()) add(PlanRow(c.getString(0), if (c.isNull(1)) null else c.getLong(1), c.getString(2)))
+            }
+        }
+    }
+
+    private fun storePlan(db: SQLiteDatabase, row: PlanRow, update: Boolean = false) {
+        val fields = ContentValues().apply {
+            put("docKey", row.key)
+            put("sessionId", row.session)
+            put("payload", row.json)
+        }
+        if (!update || db.update("plan_documents", fields, "docKey=?", arrayOf(row.key)) == 0) {
+            db.insertOrThrow("plan_documents", null, fields)
+        }
+    }
+
+    override suspend fun deletePlan(key: String) = withContext(Dispatchers.IO) {
+        writableDatabase.delete("plan_documents", "docKey=? AND sessionId IS NULL", arrayOf(key))
+        refreshPlans()
+    }
+
+    override suspend fun importPlans(json: List<String>, start: Boolean): Unit = withContext(Dispatchers.IO) {
+        require(json.size in 1..7 && (!start || json.size == 1))
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val created = mutableMapOf<Pair<Long,String>,Long>()
+            val variants = mutableMapOf<Pair<Long,String>,Long>()
+            for (raw in json.asReversed()) {
+                val plan = JSONObject(raw)
+                PlanFormat.validateStored(plan)
+                for (ref in plan.refs()) {
+                    if (ref.has("_createGroup")) {
+                        val group = ref.getLong("_createGroup")
+                        val name = ref.getString("name").trim()
+                        val id = created.getOrPut(group to name.lowercase()) {
+                            db.insertOrThrow("exercises", null, ContentValues().apply {
+                                put("name",name)
+                                put("muscleGroupId",group)
+                            })
+                        }
+                        ref.put("_exercise",id)
+                        ref.remove("_createGroup")
+                    }
+                    val id = ref.getLong("_exercise")
+                    check(db.rawQuery("SELECT 1 FROM exercises WHERE id=?",arrayOf(id.toString())).use { it.moveToFirst() })
+                    if (ref.optBoolean("_newVariation")) {
+                        val label = ref.getString("variation").trim()
+                        require(label.isNotBlank())
+                        val v = variants.getOrPut(id to label.lowercase()) {
+                            db.insertOrThrow("exercise_variations",null,ContentValues().apply {
+                                put("name",label)
+                                put("exerciseId",id)
+                            })
+                        }
+                        ref.put("_variation",v)
+                        ref.remove("_newVariation")
+                    }
+                    val v = ref.getLong("_variation")
+                    if (v != 0L) check(db.rawQuery("SELECT 1 FROM exercise_variations WHERE id=? AND exerciseId=?",
+                        arrayOf(v.toString(),id.toString())).use { it.moveToFirst() })
+                }
+                val session = if (start) {
+                    check(!db.rawQuery("SELECT 1 FROM workout_sessions WHERE endTime IS NULL",null).use { it.moveToFirst() })
+                    db.insertOrThrow("workout_sessions", null, ContentValues().apply {
+                        put("title",plan.getString("name"))
+                        put("startTime",System.currentTimeMillis())
+                        put("notes",plan.optString("notes"))
+                    })
+                } else null
+                storePlan(db,PlanRow(session?.let { "run:$it" } ?: java.util.UUID.randomUUID().toString(),session,plan.toString()))
+            }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        refreshExercises()
+        refreshPlans()
+        if (start) refreshActiveSession()
+    }
+
+    // Commit a whole round, including all drops and its outcome, as one unit.
+    override suspend fun commitRound(session: Long, expected: String?, payload: String, batches: List<Batch>): Unit =
+        withContext(Dispatchers.IO) {
+            val db = writableDatabase
+            db.beginTransaction()
+            try {
+                check(db.rawQuery("SELECT 1 FROM workout_sessions WHERE id=? AND endTime IS NULL",arrayOf(session.toString())).use { it.moveToFirst() })
+                val prior = db.rawQuery("SELECT payload FROM plan_documents WHERE sessionId=?",arrayOf(session.toString())).use {
+                    if (it.moveToFirst()) it.getString(0) else null
+                }
+                check(prior == expected)
+                val plan = JSONObject(payload)
+                val results = plan.optJSONObject("_results") ?: JSONObject().also { plan.put("_results",it) }
+                for (batch in batches) {
+                    check(!results.has(batch.key))
+                    val ids = org.json.JSONArray()
+                    for (set in batch.sets) {
+                        require(set.sessionId == session && set.weightKg.isFinite() && set.weightKg >= 0 && set.reps > 0)
+                        val number = android.database.DatabaseUtils.longForQuery(db,
+                            "SELECT COALESCE(MAX(setNumber),0)+1 FROM workout_sets WHERE sessionId=? AND exerciseId=?",
+                            arrayOf(session.toString(), set.exerciseId.toString())).toInt()
+                        ids.put(db.insertOrThrow("workout_sets",null,setValues(set.copy(setNumber=number))))
+                    }
+                    val outcome = JSONObject().put("setIds",ids).put("skip",batch.skip).put("restBefore",batch.rest)
+                    results.put(batch.key,outcome)
+                }
+                storePlan(db,PlanRow("run:$session",session,plan.toString()),true)
+                db.setTransactionSuccessful()
+            } finally { db.endTransaction() }
+            refreshPlans()
+            refreshSetsForSession(session)
+        }
+
     init {
         refreshAll()
     }
 
     private fun refreshAll() {
+        refreshPlans()
         refreshMuscleGroups()
         refreshExercises()
         refreshActiveSession()
@@ -160,6 +288,7 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_workout_templates_folder ON workout_templates(folderId)")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_workout_template_items_template ON workout_template_items(templateId)")
 
+        createPlanTable(db)
         seedInitialData(db)
     }
 
@@ -232,10 +361,6 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
         super.onOpen(db)
         try {
             db.execSQL("PRAGMA foreign_keys = ON;")
-            // Clean up any historical orphaned records left over before foreign keys were enforced
-            db.execSQL("DELETE FROM workout_sets WHERE sessionId NOT IN (SELECT id FROM workout_sessions)")
-            db.execSQL("DELETE FROM workout_template_items WHERE templateId NOT IN (SELECT id FROM workout_templates)")
-            db.execSQL("DELETE FROM workout_templates WHERE folderId IS NOT NULL AND folderId NOT IN (SELECT id FROM program_folders)")
         } catch (_: Exception) {}
         try {
             db.execSQL("ALTER TABLE exercises ADD COLUMN icon TEXT NOT NULL DEFAULT 'dumbbell'")
@@ -250,15 +375,8 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS workout_template_items")
-        db.execSQL("DROP TABLE IF EXISTS workout_templates")
-        db.execSQL("DROP TABLE IF EXISTS program_folders")
-        db.execSQL("DROP TABLE IF EXISTS workout_sets")
-        db.execSQL("DROP TABLE IF EXISTS workout_sessions")
-        db.execSQL("DROP TABLE IF EXISTS exercise_variations")
-        db.execSQL("DROP TABLE IF EXISTS exercises")
-        db.execSQL("DROP TABLE IF EXISTS muscle_groups")
-        onCreate(db)
+        check(oldVersion == 1 && newVersion == 2)
+        createPlanTable(db)
     }
 
     // --- REFRESH HELPERS ---
@@ -409,6 +527,14 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
         id
     }
 
+    override suspend fun renameGroup(id: Long, name: String): Boolean = withContext(Dispatchers.IO) {
+        val changed = writableDatabase.updateWithOnConflict("muscle_groups",
+            ContentValues().apply { put("name", name.trim()) }, "id = ?", arrayOf(id.toString()),
+            SQLiteDatabase.CONFLICT_IGNORE)
+        refreshMuscleGroups()
+        changed == 1
+    }
+
     override suspend fun deleteMuscleGroup(id: Long) = withContext(Dispatchers.IO) {
         writableDatabase.delete("muscle_groups", "id = ?", arrayOf(id.toString()))
         refreshMuscleGroups()
@@ -552,6 +678,7 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
     override suspend fun deleteSession(sessionId: Long) = withContext(Dispatchers.IO) {
         writableDatabase.delete("workout_sets", "sessionId = ?", arrayOf(sessionId.toString()))
         writableDatabase.delete("workout_sessions", "id = ?", arrayOf(sessionId.toString()))
+        refreshPlans()
         refreshActiveSession()
         refreshCompletedSessions()
     }
@@ -564,6 +691,10 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
     }
 
     override suspend fun getSetsForSessionSync(sessionId: Long): List<WorkoutSet> = withContext(Dispatchers.IO) {
+        readHistorySets(sessionId)
+    }
+
+    private fun readHistorySets(sessionId: Long): List<WorkoutSet> {
         val list = mutableListOf<WorkoutSet>()
         val cursor = readableDatabase.rawQuery(
             "SELECT id, sessionId, exerciseId, variationId, setNumber, weightKg, reps, tags, intensityStatus, notes, isCompleted, timestamp FROM workout_sets WHERE sessionId = ? ORDER BY exerciseId ASC, setNumber ASC",
@@ -589,11 +720,47 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
                 )
             }
         }
-        list
+        return list
     }
 
-    override suspend fun insertSet(set: WorkoutSet): Long = withContext(Dispatchers.IO) {
-        val cv = ContentValues().apply {
+    override suspend fun saveHistory(original: WorkoutSession, edited: WorkoutSession, previous: List<WorkoutSet>, draft: List<WorkoutSet>) = withContext(Dispatchers.IO) {
+        val db = writableDatabase
+        val id = original.id
+        require(edited.id == id && edited.endTime != null && edited.endTime >= edited.startTime)
+        require(draft.all { it.sessionId == id } && draft.distinctBy { it.id }.size == draft.size)
+        db.beginTransaction()
+        try {
+            check(readHistorySets(id) == previous)
+            val changes = ContentValues().apply {
+                put("title", edited.title)
+                put("notes", edited.notes)
+                put("startTime", edited.startTime)
+                put("endTime", edited.endTime)
+            }
+            check(db.update("workout_sessions", changes,
+                "id=? AND startTime=? AND endTime=? AND title=? AND COALESCE(notes,'')=?",
+                arrayOf(id.toString(), original.startTime.toString(), original.endTime.toString(), original.title, original.notes)) == 1)
+            val retained = draft.map { it.id }.toSet()
+            for (old in previous) if (old.id !in retained) {
+                check(db.delete("workout_sets", "id=? AND sessionId=?", arrayOf(old.id.toString(), id.toString())) == 1)
+            }
+            val delta = edited.startTime - original.startTime
+            for (item in draft) {
+                val values = setValues(item.copy(timestamp = item.timestamp + delta))
+                if (item.id < 0) db.insertOrThrow("workout_sets", null, values)
+                else {
+                    check(previous.any { it.id == item.id })
+                    check(db.update("workout_sets", values, "id=? AND sessionId=?", arrayOf(item.id.toString(), id.toString())) == 1)
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        refreshCompletedSessions()
+    }
+
+    private fun setValues(set: WorkoutSet) = ContentValues().apply {
             put("sessionId", set.sessionId)
             put("exerciseId", set.exerciseId)
             if (set.variationId != null) put("variationId", set.variationId) else putNull("variationId")
@@ -606,8 +773,10 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
             put("isCompleted", if (set.isCompleted) 1 else 0)
             put("timestamp", set.timestamp)
         }
-        val id = writableDatabase.insert("workout_sets", null, cv)
-        refreshSetsForSession(set.sessionId)
+
+    override suspend fun insertSet(set: WorkoutSet): Long = withContext(Dispatchers.IO) {
+        val id = writableDatabase.insertOrThrow("workout_sets", null, setValues(set))
+        if (currentObservedSessionId == set.sessionId) refreshSetsForSession(set.sessionId)
         id
     }
 
@@ -622,19 +791,19 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
             put("isCompleted", if (set.isCompleted) 1 else 0)
         }
         writableDatabase.update("workout_sets", cv, "id = ?", arrayOf(set.id.toString()))
-        refreshSetsForSession(set.sessionId)
+        if (currentObservedSessionId == set.sessionId) refreshSetsForSession(set.sessionId)
     }
 
     override suspend fun deleteSet(set: WorkoutSet) = withContext(Dispatchers.IO) {
         writableDatabase.delete("workout_sets", "id = ?", arrayOf(set.id.toString()))
-        refreshSetsForSession(set.sessionId)
+        if (currentObservedSessionId == set.sessionId) refreshSetsForSession(set.sessionId)
     }
 
     override suspend fun getLastSetForVariation(exerciseId: Long, variationId: Long?, excludeSessionId: Long): WorkoutSet? = withContext(Dispatchers.IO) {
         val query = if (variationId != null) {
-            "SELECT id, sessionId, exerciseId, variationId, setNumber, weightKg, reps, tags, intensityStatus, notes, isCompleted, timestamp FROM workout_sets WHERE exerciseId = ? AND variationId = ? AND sessionId != ? ORDER BY timestamp DESC LIMIT 1"
+            "SELECT id, sessionId, exerciseId, variationId, setNumber, weightKg, reps, tags, intensityStatus, notes, isCompleted, timestamp FROM workout_sets WHERE exerciseId = ? AND variationId = ? AND sessionId != ? ORDER BY timestamp DESC, id DESC LIMIT 1"
         } else {
-            "SELECT id, sessionId, exerciseId, variationId, setNumber, weightKg, reps, tags, intensityStatus, notes, isCompleted, timestamp FROM workout_sets WHERE exerciseId = ? AND variationId IS NULL AND sessionId != ? ORDER BY timestamp DESC LIMIT 1"
+            "SELECT id, sessionId, exerciseId, variationId, setNumber, weightKg, reps, tags, intensityStatus, notes, isCompleted, timestamp FROM workout_sets WHERE exerciseId = ? AND variationId IS NULL AND sessionId != ? ORDER BY timestamp DESC, id DESC LIMIT 1"
         }
 
         val args = if (variationId != null) {
@@ -1005,10 +1174,15 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
             return@withContext false
         }
 
+        if (root.has("format") || root.optString("app","GymHelper") != "GymHelper" ||
+            root.optInt("formatVersion",1) !in 1..3 ||
+            listOf("muscleGroups","exercises","sessions","sets").any { root.optJSONArray(it) == null } ||
+            listOf("variations","folders","templates","templateItems","planDocuments").any { root.has(it) && root.optJSONArray(it) == null } ||
+            (root.optInt("formatVersion") == 3 && !root.has("planDocuments"))) return@withContext false
         val db = writableDatabase
         db.beginTransaction()
         try {
-            db.execSQL("PRAGMA foreign_keys = OFF")
+            db.delete("plan_documents",null,null)
 
             // 1. Очистка старых данных
             db.delete("workout_sets", null, null)
@@ -1029,7 +1203,7 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
                         put("id", obj.getLong("id"))
                         put("name", obj.getString("name"))
                     }
-                    db.insert("muscle_groups", null, cv)
+                    db.insertOrThrow("muscle_groups", null, cv)
                 }
             }
 
@@ -1045,7 +1219,7 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
                         put("notes", obj.optString("notes", ""))
                         put("icon", obj.optString("icon", "dumbbell"))
                     }
-                    db.insert("exercises", null, cv)
+                    db.insertOrThrow("exercises", null, cv)
                 }
             }
 
@@ -1059,7 +1233,7 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
                         put("exerciseId", obj.getLong("exerciseId"))
                         put("name", obj.getString("name"))
                     }
-                    db.insert("exercise_variations", null, cv)
+                    db.insertOrThrow("exercise_variations", null, cv)
                 }
             }
 
@@ -1073,7 +1247,7 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
                         put("name", obj.getString("name"))
                         put("description", obj.optString("description", ""))
                     }
-                    db.insert("program_folders", null, cv)
+                    db.insertOrThrow("program_folders", null, cv)
                 }
             }
 
@@ -1092,7 +1266,7 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
                         put("name", obj.getString("name"))
                         put("description", obj.optString("description", ""))
                     }
-                    db.insert("workout_templates", null, cv)
+                    db.insertOrThrow("workout_templates", null, cv)
                 }
             }
 
@@ -1113,7 +1287,7 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
                         put("targetSets", obj.optInt("targetSets", 3))
                         put("orderIndex", obj.optInt("orderIndex", 0))
                     }
-                    db.insert("workout_template_items", null, cv)
+                    db.insertOrThrow("workout_template_items", null, cv)
                 }
             }
 
@@ -1133,7 +1307,7 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
                         }
                         put("notes", obj.optString("notes", ""))
                     }
-                    db.insert("workout_sessions", null, cv)
+                    db.insertOrThrow("workout_sessions", null, cv)
                 }
             }
 
@@ -1160,15 +1334,19 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
                         put("isCompleted", if (obj.optBoolean("isCompleted", true)) 1 else 0)
                         put("timestamp", obj.optLong("timestamp", System.currentTimeMillis()))
                     }
-                    db.insert("workout_sets", null, cv)
+                    db.insertOrThrow("workout_sets", null, cv)
                 }
             }
 
-            // Sanitize any potential orphaned records from malformed backup
-            db.execSQL("DELETE FROM workout_sets WHERE sessionId NOT IN (SELECT id FROM workout_sessions)")
-            db.execSQL("DELETE FROM workout_template_items WHERE templateId NOT IN (SELECT id FROM workout_templates)")
-            db.execSQL("DELETE FROM workout_templates WHERE folderId IS NOT NULL AND folderId NOT IN (SELECT id FROM program_folders)")
-            db.execSQL("PRAGMA foreign_keys = ON")
+            for (record in root.objects("planDocuments")) {
+                val doc = record.getJSONObject("payload")
+                PlanFormat.validateStored(doc)
+                val session = if (record.isNull("sessionId")) null else record.getLong("sessionId")
+                val key = record.getString("key")
+                require(if (session == null) !key.startsWith("run:") else key == "run:$session")
+                storePlan(db,PlanRow(key,session,doc.toString()))
+            }
+            check(db.rawQuery("PRAGMA foreign_key_check",null).use { !it.moveToFirst() })
             db.setTransactionSuccessful()
             true
         } catch (e: Exception) {
@@ -1176,7 +1354,9 @@ class GymDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_N
             false
         } finally {
             db.endTransaction()
+            currentObservedSessionId = -1
             refreshAll()
+            activeSessionFlow.value?.let { refreshSetsForSession(it.id) }
         }
     }
 }

@@ -9,11 +9,17 @@ import org.json.JSONObject
 import java.io.File
 
 object GymBackupManager {
+    private val writeLock = kotlinx.coroutines.sync.Mutex()
 
     suspend fun createFullBackupJson(gymDao: GymDao, context: Context? = null): String = withContext(Dispatchers.IO) {
         val root = JSONObject()
         root.put("version", 1)
-        root.put("formatVersion", 2)
+        root.put("formatVersion", 3)
+        val plans = JSONArray()
+        for (row in gymDao.planRows.value) {
+            plans.put(JSONObject().put("key",row.key).put("sessionId",row.session).put("payload",JSONObject(row.json)))
+        }
+        root.put("planDocuments",plans)
         root.put("app", "GymHelper")
         root.put("timestamp", System.currentTimeMillis())
 
@@ -185,10 +191,25 @@ object GymBackupManager {
     }
 
     suspend fun saveAutoBackup(context: Context, gymDao: GymDao) = withContext(Dispatchers.IO) {
+        writeLock.lock()
         try {
             val json = createFullBackupJson(gymDao, context)
             val file = File(context.filesDir, "gym_backup_auto.json")
-            file.writeText(json)
-        } catch (_: Exception) {}
+            val atomic = android.util.AtomicFile(file)
+            val out = atomic.startWrite()
+            try {
+                out.write(json.toByteArray(Charsets.UTF_8))
+                atomic.finishWrite(out)
+            } catch (e: Exception) {
+                atomic.failWrite(out)
+                throw e
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.e("GymBackup", "Local backup failed", e)
+        } finally {
+            writeLock.unlock()
+        }
     }
 }

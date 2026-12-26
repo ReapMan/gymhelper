@@ -1,6 +1,10 @@
 package com.example.gymtracker.ui
 
 import android.content.Context
+import com.example.gymtracker.plan.*
+import kotlinx.coroutines.flow.first
+import org.json.JSONObject
+import org.json.JSONArray
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -28,6 +32,10 @@ import com.example.gymtracker.ui.theme.AppThemeColor
 import com.example.gymtracker.ui.i18n.AppLanguage
 import com.example.gymtracker.service.WorkoutNotificationService
 import kotlinx.coroutines.Dispatchers
+import android.os.SystemClock
+import com.example.gymtracker.service.RestAlarm
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -148,11 +156,8 @@ class GymViewModel(
     fun setWorkoutNotificationEnabled(enabled: Boolean) {
         _isWorkoutNotificationEnabled.value = enabled
         appPrefs?.edit()?.putBoolean("workout_notification_enabled", enabled)?.apply()
-        if (enabled && activeSession.value != null) {
-            startWorkoutNotification()
-        } else {
-            stopWorkoutNotification()
-        }
+        if (!enabled) stopWorkoutNotification()
+        updateWorkoutNotification()
     }
 
     // Включение/отключение тегов и ощущений в диалогах подходов
@@ -267,6 +272,7 @@ class GymViewModel(
     val targetRestSeconds: StateFlow<Long> = _targetRestSeconds.asStateFlow()
 
     fun adjustTargetRestSeconds(deltaSeconds: Long) {
+        refreshTime()
         val currentRemaining = _targetRestSeconds.value - _restSeconds.value
         if (currentRemaining <= 0 && deltaSeconds > 0) {
             _targetRestSeconds.value = _restSeconds.value + deltaSeconds
@@ -278,65 +284,30 @@ class GymViewModel(
     }
 
     fun resetRestTimer() {
+        restBase = SystemClock.elapsedRealtime()
         _restSeconds.value = 0L
         _targetRestSeconds.value = _defaultRestSeconds.value
         updateWorkoutNotification()
     }
 
-    fun triggerVibratePattern() {
-        try {
-            val ctx = context ?: return
-            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val vibratorManager = ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-                vibratorManager?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            }
-            if (vibrator != null && vibrator.hasVibrator()) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    val pattern = longArrayOf(0, 350, 200, 350)
-                    val amplitudes = intArrayOf(0, 255, 0, 255)
-                    vibrator.vibrate(VibrationEffect.createWaveform(pattern, amplitudes, -1))
-                } else {
-                    @Suppress("DEPRECATION")
-                    vibrator.vibrate(longArrayOf(0, 350, 200, 350), -1)
-                }
-            }
-        } catch (e: Exception) {
-            android.util.Log.e("GymViewModel", "triggerVibratePattern failed", e)
+    private fun updateWorkoutNotification() {
+        val ctx = context ?: return
+        val session = activeSession.value ?: return
+        if (clockSession != session.id) return
+        saveClock()
+        val resting = !_isPerformingSet.value && restBase != null
+        val countdown = resting && _restTimerMode.value == RestTimerMode.COUNTDOWN
+        val base = when {
+            countdown -> restBase!! + _targetRestSeconds.value * 1000
+            resting -> restBase!!
+            else -> workoutBase
         }
-    }
-
-    fun startWorkoutNotification() {
-        try {
-            val ctx = context ?: return
-            if (!_isWorkoutNotificationEnabled.value) return
-            val session = activeSession.value ?: return
-            WorkoutNotificationService.start(ctx, session.title, session.startTime)
-        } catch (e: Exception) {
-            android.util.Log.e("GymViewModel", "startWorkoutNotification failed", e)
-        }
-    }
-
-    fun updateWorkoutNotification() {
-        try {
-            val ctx = context ?: return
-            if (!_isWorkoutNotificationEnabled.value) return
-            val session = activeSession.value ?: return
-            val isResting = !_isPerformingSet.value
-            val isCountdown = _restTimerMode.value == RestTimerMode.COUNTDOWN
-            val remaining = (_targetRestSeconds.value - _restSeconds.value).coerceAtLeast(0L)
-            WorkoutNotificationService.updateRest(
-                context = ctx,
-                isResting = isResting,
-                restSeconds = _restSeconds.value,
-                title = session.title,
-                isCountdown = isCountdown,
-                remainingSeconds = remaining
-            )
-        } catch (e: Exception) {
-            android.util.Log.e("GymViewModel", "updateWorkoutNotification failed", e)
+        val enabled = _isWorkoutNotificationEnabled.value
+        RestAlarm.schedule(ctx, if (countdown) base else 0L, session.title, enabled)
+        if (enabled) try {
+            WorkoutNotificationService.show(ctx, session.title, base, resting, countdown)
+        } catch (e: RuntimeException) {
+            android.util.Log.w("GymClock", "Notification unavailable", e)
         }
     }
 
@@ -355,20 +326,7 @@ class GymViewModel(
         viewModelScope.launch {
             activeSession.value?.let { session ->
                 gymDao.updateSession(session.copy(title = trimmed))
-                if (_isWorkoutNotificationEnabled.value) {
-                    val ctx = context ?: return@launch
-                    val isResting = !_isPerformingSet.value
-                    val isCountdown = _restTimerMode.value == RestTimerMode.COUNTDOWN
-                    val remaining = (_targetRestSeconds.value - _restSeconds.value).coerceAtLeast(0L)
-                    WorkoutNotificationService.updateRest(
-                        context = ctx,
-                        isResting = isResting,
-                        restSeconds = _restSeconds.value,
-                        title = trimmed,
-                        isCountdown = isCountdown,
-                        remainingSeconds = remaining
-                    )
-                }
+
             }
         }
     }
@@ -432,6 +390,7 @@ class GymViewModel(
         val item = current.removeAt(fromIndex)
         current.add(toIndex, item)
         _workoutPlan.value = current
+        savePlan()
     }
 
     // --- РЕЖИМ ФОКУСА НА УПРАЖНЕНИИ ---
@@ -465,7 +424,239 @@ class GymViewModel(
     private val _isPerformingSet = MutableStateFlow(false)
     val isPerformingSet: StateFlow<Boolean> = _isPerformingSet.asStateFlow()
 
+    val planRows = gymDao.planRows
+    val planPage = MutableStateFlow("")
+    val planInput = MutableStateFlow("")
+    val planError = MutableStateFlow(false)
+    val planBusy = MutableStateFlow(false)
+    val recording = MutableStateFlow("")
+    private val drafts = context?.getSharedPreferences("gym_recording", Context.MODE_PRIVATE)
+    val catalogId = appPrefs?.getString("catalog",null) ?: java.util.UUID.randomUUID().toString().also {
+        appPrefs?.edit()?.putString("catalog",it)?.apply()
+    }
+
+    fun openImport(value: String = "") {
+        planError.value = false
+        planInput.value = value
+        planPage.value = "import"
+    }
+
+    fun readPlan(uri: android.net.Uri) {
+        openImport()
+        viewModelScope.launch {
+            val result = runCatching { withContext(Dispatchers.IO) {
+                require(uri.scheme == "content")
+                requireNotNull(context?.contentResolver?.openInputStream(uri)).bufferedReader().use {
+                    val buf = CharArray(4096)
+                    val text = StringBuilder()
+                    while (true) {
+                        val count = it.read(buf)
+                        if (count < 0) break
+                        text.append(buf,0,count)
+                        require(text.length <= PlanFormat.LIMIT)
+                    }
+                    text.toString()
+                }
+            } }
+            planInput.value = result.getOrDefault("")
+            planError.value = result.isFailure
+        }
+    }
+
+    private fun planChange(action: suspend () -> Unit) {
+        if (planBusy.value) return
+        planBusy.value = true
+        planError.value = false
+        viewModelScope.launch {
+            try {
+                action()
+                backupEdits()
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) {
+                android.util.Log.w("Plan","Cannot commit plan",e)
+                planError.value = true
+            } finally { planBusy.value = false }
+        }
+    }
+
+    fun acceptPlans(plans: List<JSONObject>, start: Boolean) = planChange {
+        gymDao.importPlans(plans.map { it.toString() },start)
+        refreshAllVariations()
+        planInput.value = ""
+        planPage.value = if (start) "" else "library"
+        if (start) {
+            _isInExerciseFocus.value = false
+            maximizeWorkout()
+        }
+    }
+
+    fun removePlan(key: String) = planChange { gymDao.deletePlan(key) }
+
+    fun document(session: WorkoutSession): JSONObject = planRows.value.find { it.session == session.id }
+        ?.let { JSONObject(it.json) } ?: JSONObject().put("name",session.title).put("blocks",JSONArray())
+
+    fun editBlocks(doc: JSONObject) {
+        val session = activeSession.value ?: return
+        val expected = planRows.value.find { it.session == session.id }?.json
+        planChange {
+            gymDao.commitRound(session.id,expected,doc.toString(),emptyList())
+            planPage.value = ""
+        }
+    }
+
+    fun saveDraft(draft: JSONObject?) {
+        val s = activeSession.value ?: return
+        val value = draft?.put("session",s.id)?.put("start",s.startTime)?.toString().orEmpty()
+        if (value == recording.value) return
+        recording.value = value
+        drafts?.edit()?.putString("draft",value)?.apply()
+    }
+
+    private fun recoverDraft(session: WorkoutSession) {
+        val value = drafts?.getString("draft","").orEmpty()
+        if (value.isBlank()) return
+        val data = runCatching { JSONObject(value) }.getOrNull() ?: return
+        val doc = document(session)
+        if (data.optLong("session") != session.id || data.optLong("start") != session.startTime ||
+            doc.done(data.optString("key"))) return
+        recording.value = value
+        val block = data.optString("block")
+        if (block.isNotBlank()) {
+            if (doc.objects("blocks").none { it.optString("_key")==block }) { saveDraft(null); return }
+            planPage.value = "run:$block"
+        }
+        else {
+            val id = data.optLong("exercise")
+            if (gymDao.planRows.value.find { it.session==session.id }?.let { JSONObject(it.json).done(data.optString("key")) } == true) {saveDraft(null);return}
+            viewModelScope.launch {
+                val ex = exercises.first { list -> list.any { it.id == id } }.find { it.id == id } ?: return@launch
+                if (activeSession.value?.id == session.id) enterExerciseFocus(ex)
+            }
+        }
+        maximizeWorkout()
+    }
+
+    private var restBefore: Long? = null
+    fun finishEntry(seconds: Long? = null) {
+        _isPerformingSet.value = false
+        restBase = if (seconds == 0L) null else SystemClock.elapsedRealtime()
+        _restSeconds.value = 0
+        _targetRestSeconds.value = seconds ?: _defaultRestSeconds.value
+        updateWorkoutNotification()
+    }
+
+    fun beginFreeEntry(exercise: Exercise) {
+        finishEntry()
+        saveDraft(JSONObject().put("exercise",exercise.id).put("key",java.util.UUID.randomUUID().toString())
+            .put("restBefore",restBefore).put("time",System.currentTimeMillis()))
+    }
+
+    fun beginRound(data: JSONObject) {
+        startSet()
+        saveDraft(data.put("restBefore",restBefore).put("phase","perform"))
+    }
+
+    fun endRound(data: JSONObject, seconds: Long?) {
+        finishEntry(seconds)
+        saveDraft(data.put("phase","record").put("time",System.currentTimeMillis()))
+    }
+
+    fun cancelEntry() {
+        saveDraft(null)
+        _isPerformingSet.value = false
+        updateWorkoutNotification()
+    }
+
+    fun recordBatch(key: String, entries: List<WorkoutSet>, reason: String? = null, choices: JSONObject? = null) {
+        val session = activeSession.value ?: return
+        val prior = planRows.value.find { it.session == session.id }?.json
+        val doc = document(session)
+        val data = recording.value.takeIf { it.isNotBlank() }?.let { JSONObject(it) }
+        val rest = data?.takeIf { it.has("restBefore") }?.getLong("restBefore")
+        choices?.let { doc.put("_choices",it) }
+        val batch = Batch(key,entries,reason,rest)
+        planChange {
+            gymDao.commitRound(session.id,prior,doc.toString(),listOf(batch))
+            saveDraft(null)
+            val ex = _selectedExercise.value
+            if (ex != null) updateLastSetHint(ex.id,_selectedVariation.value?.id)
+        }
+    }
+
     private var tickerJob: Job? = null
+    private var visible = false
+    private var clockSession: Long? = null
+    private var workoutBase = 0L
+    private var restBase: Long? = null
+    private var exerciseBase = 0L
+    private val planPrefs = context?.getSharedPreferences("active_plan", Context.MODE_PRIVATE)
+    private fun savePlan() {
+        val active = activeSession.value ?: return
+        planPrefs?.edit()?.putLong("session", active.id)?.putLong("start", active.startTime)
+            ?.putString("ids", _workoutPlan.value.joinToString(",") { it.id.toString() })?.apply()
+    }
+
+    private var timedExercise: Long? = null
+    private val clockPrefs = context?.getSharedPreferences("active_clock", Context.MODE_PRIVATE)
+    private val boot by lazy { context?.let {
+        android.provider.Settings.Global.getInt(it.contentResolver, "boot_count", -1)
+    } ?: -1 }
+
+    private fun saveClock() {
+        val session = activeSession.value ?: return
+        val wallOffset = System.currentTimeMillis() - SystemClock.elapsedRealtime()
+        clockPrefs?.edit()?.clear()?.putLong("id", session.id)?.putLong("start", session.startTime)
+            ?.putLong("offset", wallOffset)?.putInt("boot", boot)?.putLong("workout", workoutBase)
+            ?.putLong("rest", restBase ?: Long.MIN_VALUE)?.putLong("target", _targetRestSeconds.value)
+            ?.putBoolean("set", _isPerformingSet.value)?.putLong("exercise", timedExercise ?: -1)
+            ?.putLong("focus", exerciseBase)?.apply {
+                exerciseDurationMap.forEach { (id, ms) -> putLong("duration$id", ms) }
+            }?.apply()
+    }
+
+    private fun restoreClock(session: WorkoutSession) {
+        clockSession = session.id
+        val now = SystemClock.elapsedRealtime()
+        val offset = System.currentTimeMillis() - now
+        workoutBase = minOf(now, session.startTime - offset)
+        val p = clockPrefs ?: return
+        if (p.getLong("id", -1) != session.id || p.getLong("start", -1) != session.startTime) return
+        fun recover(base: Long) = restoreBase(base, boot >= 0 && p.getInt("boot", -1) == boot,
+            p.getLong("offset", offset), offset, now)
+        workoutBase = recover(p.getLong("workout", workoutBase))
+        restBase = p.getLong("rest", Long.MIN_VALUE).takeUnless { it == Long.MIN_VALUE }?.let { recover(it) }
+        _targetRestSeconds.value = p.getLong("target", _defaultRestSeconds.value)
+        _isPerformingSet.value = p.getBoolean("set", false)
+        timedExercise = p.getLong("exercise", -1).takeIf { it > 0 }
+        exerciseBase = recover(p.getLong("focus", now))
+        p.all.forEach { (key, value) ->
+            if (key.startsWith("duration") && value is Long) exerciseDurationMap[key.drop(8).toLong()] = value
+        }
+    }
+
+    private fun refreshTime() {
+        if (clockSession == null) return
+        val now = SystemClock.elapsedRealtime()
+        _workoutSeconds.value = elapsedSeconds(workoutBase, now)
+        timedExercise?.let { _currentExerciseSeconds.value = elapsedSeconds(exerciseBase, now) }
+        _restSeconds.value = elapsedSeconds(restBase, now)
+        if (_restSeconds.value >= _targetRestSeconds.value) context?.let { RestAlarm.finishIfDue(it) }
+    }
+
+    fun setVisible(value: Boolean) {
+        visible = value
+        tickerJob?.cancel()
+        if (!visible || clockSession == null) return
+        refreshTime()
+        updateWorkoutNotification()
+        tickerJob = viewModelScope.launch {
+            while (true) {
+                val base = restBase ?: workoutBase
+                delay(1000 - (SystemClock.elapsedRealtime() - base).coerceAtLeast(0) % 1000)
+                refreshTime()
+            }
+        }
+    }
 
     init {
         refreshAllVariations()
@@ -473,22 +664,40 @@ class GymViewModel(
             refreshCloudState()
         }
         viewModelScope.launch {
-            activeSession.collect { session ->
+            activeSession.collectLatest { session ->
                 if (session != null) {
-                    val elapsed = (System.currentTimeMillis() - session.startTime).coerceAtLeast(0L) / 1000L
-                    _workoutSeconds.value = elapsed
-                    if (tickerJob == null || tickerJob?.isActive != true) {
+                    if (clockSession != session.id) {
+                        stopTickers()
+                        restoreClock(session)
                         _isWorkoutMinimized.value = _currentTab.value != ScreenTab.WORKOUT
-                        startTickers()
-                        startWorkoutNotification()
-                    }
-                    gymDao.getSetsForSession(session.id).collect { sets ->
+                        recoverDraft(session)
+                        setVisible(visible)
+                        if (!visible) updateWorkoutNotification()
+                    } else updateWorkoutNotification()
+                    var restorePlan = _workoutPlan.value.isEmpty()
+                    gymDao.getSetsForSession(session.id).combine(exercises) { sets, catalog ->
+                        sets to catalog
+                    }.collect { (sets, catalog) ->
+                        if (_selectedExercise.value == null && timedExercise != null) {
+                            _selectedExercise.value = catalog.find { it.id == timedExercise }
+                        }
+                        _workoutPlan.value = _workoutPlan.value.map { old -> catalog.find { it.id == old.id } ?: old }
+                        if (restorePlan && catalog.isNotEmpty()) {
+                            restorePlan = false
+                            val saved = planPrefs?.takeIf { it.getLong("session", -1) == session.id &&
+                                it.getLong("start", -1) == session.startTime }
+                                ?.getString("ids", "")?.split(",")?.mapNotNull { it.toLongOrNull() }.orEmpty()
+                            val order = restorePlanIds(saved, _workoutPlan.value.map { it.id }, sets.sortedBy { it.timestamp }.map { it.exerciseId })
+                            _workoutPlan.value = order.mapNotNull { id -> catalog.find { it.id == id } }
+                            savePlan()
+                        }
                         _activeSessionSets.value = sets
                         val existingPlanIds = _workoutPlan.value.map { it.id }.toSet()
                         val newExerciseIds = sets.map { it.exerciseId }.distinct().filter { !existingPlanIds.contains(it) }
                         if (newExerciseIds.isNotEmpty()) {
-                            val newExercises = exercises.value.filter { newExerciseIds.contains(it.id) }
+                            val newExercises = catalog.filter { newExerciseIds.contains(it.id) }
                             _workoutPlan.value = _workoutPlan.value + newExercises
+                            savePlan()
                         }
                     }
                 } else {
@@ -502,40 +711,20 @@ class GymViewModel(
         }
     }
 
-    private fun startTickers() {
-        tickerJob?.cancel()
-        tickerJob = viewModelScope.launch {
-            while (true) {
-                delay(1000L)
-                val session = activeSession.value
-                if (session != null) {
-                    _workoutSeconds.value = (System.currentTimeMillis() - session.startTime) / 1000L
-
-                    // Секундомер упражнения тикает непрерывно в фоне, даже если открыт роадмап
-                    val curEx = _selectedExercise.value
-                    if (curEx != null) {
-                        val currentExTime = (exerciseDurationMap[curEx.id] ?: 0L) + 1
-                        exerciseDurationMap[curEx.id] = currentExTime
-                        _currentExerciseSeconds.value = currentExTime
-                    }
-
-                    // Секундомер отдыха тикает непрерывно в фоне
-                    if (!_isPerformingSet.value) {
-                        _restSeconds.value += 1
-                        if (_restTimerMode.value == RestTimerMode.COUNTDOWN && _restSeconds.value == _targetRestSeconds.value) {
-                            triggerVibratePattern()
-                        }
-                        if (_isWorkoutNotificationEnabled.value && (_restSeconds.value % 2 == 0L || (_restTimerMode.value == RestTimerMode.COUNTDOWN && _restSeconds.value == _targetRestSeconds.value))) {
-                            updateWorkoutNotification()
-                        }
-                    }
-                }
-
-            }
-        }
-    }
-
     private fun stopTickers() {
+        if (clockSession != null) {
+            context?.let { RestAlarm.schedule(it, 0, "", false) }
+            clockPrefs?.edit()?.clear()?.apply()
+        }
+        if (clockSession != null) {
+            recording.value = ""
+            drafts?.edit()?.clear()?.apply()
+            planPage.value = ""
+        }
+        if (clockSession != null) planPrefs?.edit()?.clear()?.apply()
+        clockSession = null
+        timedExercise = null
+        restBase = null
         tickerJob?.cancel()
         _workoutSeconds.value = 0L
         _currentExerciseSeconds.value = 0L
@@ -550,6 +739,7 @@ class GymViewModel(
     fun addExerciseToPlan(exercise: Exercise) {
         if (!_workoutPlan.value.any { it.id == exercise.id }) {
             _workoutPlan.value = _workoutPlan.value + exercise
+            savePlan()
         }
     }
 
@@ -560,6 +750,7 @@ class GymViewModel(
         if (toAdd.isNotEmpty()) {
             currentPlan.addAll(toAdd)
             _workoutPlan.value = currentPlan
+            savePlan()
         }
     }
 
@@ -579,6 +770,7 @@ class GymViewModel(
 
     fun removeExerciseFromPlan(exercise: Exercise) {
         _workoutPlan.value = _workoutPlan.value.filter { it.id != exercise.id }
+        savePlan()
         if (_selectedExercise.value?.id == exercise.id) {
             exitExerciseFocus()
         }
@@ -590,6 +782,7 @@ class GymViewModel(
             val item = list.removeAt(index)
             list.add(index - 1, item)
             _workoutPlan.value = list
+            savePlan()
         }
     }
 
@@ -599,6 +792,7 @@ class GymViewModel(
             val item = list.removeAt(index)
             list.add(index + 1, item)
             _workoutPlan.value = list
+            savePlan()
         }
     }
 
@@ -608,6 +802,7 @@ class GymViewModel(
         if (idx != -1) {
             list[idx] = newExercise
             _workoutPlan.value = list
+            savePlan()
             if (_selectedExercise.value?.id == oldExercise.id) {
                 enterExerciseFocus(newExercise)
             }
@@ -617,16 +812,31 @@ class GymViewModel(
     // --- ФОКУС НА УПРАЖНЕНИИ ---
 
     fun enterExerciseFocus(exercise: Exercise) {
+        if (recording.value.isNotBlank()) {
+            val current = JSONObject(recording.value)
+            if (current.has("block")) {
+                planPage.value = "run:" + current.getString("block")
+                return
+            }
+            if (current.optLong("exercise") != exercise.id) return
+        }
+        val now = SystemClock.elapsedRealtime()
+        timedExercise?.let { exerciseDurationMap[it] = (now - exerciseBase).coerceAtLeast(0) }
+        timedExercise = exercise.id
+        exerciseBase = now - (exerciseDurationMap[exercise.id] ?: 0L)
+        saveClock()
         _selectedExercise.value = exercise
         _isInExerciseFocus.value = true
-        _currentExerciseSeconds.value = exerciseDurationMap[exercise.id] ?: 0L
+        refreshTime()
 
         addExerciseToPlan(exercise)
 
         viewModelScope.launch {
             val variations = gymDao.getVariationsList(exercise.id)
+            if (_selectedExercise.value?.id != exercise.id) return@launch
             _exerciseVariations.value = variations
-            _selectedVariation.value = variations.firstOrNull()
+            val last = _activeSessionSets.value.lastOrNull { it.exerciseId == exercise.id }
+            _selectedVariation.value = if (last == null) variations.firstOrNull() else variations.find { it.id == last.variationId }
             updateLastSetHint(exercise.id, _selectedVariation.value?.id)
         }
     }
@@ -636,10 +846,8 @@ class GymViewModel(
     }
 
     fun goToNextExercise() {
-        // При переходе к следующему упражнению выключается отдых
-        _restSeconds.value = 0L
-        _targetRestSeconds.value = _defaultRestSeconds.value
         _isPerformingSet.value = false
+        resetRestTimer()
 
         val plan = _workoutPlan.value
         val currentIndex = plan.indexOfFirst { it.id == _selectedExercise.value?.id }
@@ -670,49 +878,34 @@ class GymViewModel(
 
     // --- ФАЗЫ ПОДХОДОВ И ТАЙМЕРЫ ---
 
+    suspend fun previousFor(id: Long, variant: Long?) = gymDao.getLastSetForVariation(id,variant,activeSession.value?.id ?: -1L)
+
     fun startSet() {
+        if (recording.value.isNotEmpty()) return
+        refreshTime()
+        restBefore = restBase?.let { _restSeconds.value }
+        restBase = null
         _isPerformingSet.value = true
         _restSeconds.value = 0L
         updateWorkoutNotification()
     }
 
-    fun recordSetAndStartRest(
-        weight: Float,
-        reps: Int,
-        tags: List<String> = emptyList(),
-        intensity: String = "",
-        notes: String = "",
-        variationId: Long? = selectedVariation.value?.id
-    ) {
+    fun recordFreeSet(weight: Float, reps: Int, tags: List<String>, intensity: String, notes: String, variationId: Long?) {
         val session = activeSession.value ?: return
-        val exercise = selectedExercise.value ?: return
-
-        viewModelScope.launch {
-            if (variationId != _selectedVariation.value?.id) {
-                _selectedVariation.value = exerciseVariations.value.find { it.id == variationId }
-            }
-            val existingSets = _activeSessionSets.value.filter { it.exerciseId == exercise.id }
-            val nextSetNumber = existingSets.size + 1
-            val newSet = WorkoutSet(
-                sessionId = session.id,
-                exerciseId = exercise.id,
-                variationId = variationId,
-                setNumber = nextSetNumber,
-                weightKg = weight,
-                reps = reps,
-                tags = tags.joinToString(", "),
-                intensityStatus = intensity,
-                notes = notes,
-                isCompleted = true
-            )
-            gymDao.insertSet(newSet)
-            updateLastSetHint(exercise.id, variationId)
-
-            _isPerformingSet.value = false
-            _restSeconds.value = 0L
-            _targetRestSeconds.value = _defaultRestSeconds.value
-            updateWorkoutNotification()
+        val ex = selectedExercise.value ?: return
+        val draft = JSONObject(recording.value)
+        val time = draft.optLong("time",System.currentTimeMillis())
+        val drops = draft.objects("drops")
+        val first = WorkoutSet(sessionId = session.id, exerciseId = ex.id, variationId = variationId,
+            setNumber = 0, weightKg = weight, reps = reps,
+            tags = (if (drops.isEmpty()) tags else tags + "Дропсет · 1").joinToString(", "),
+            intensityStatus = intensity, notes = notes, timestamp = time)
+        val entries = drops.mapIndexed { i, d ->
+            d.put("stage",i+1).put("exercise",ex.id).put("variation",variationId ?: 0L)
+                .asSet(session.id,time,true)
         }
+        _selectedVariation.value = exerciseVariations.value.find { it.id == variationId }
+        recordBatch(draft.getString("key"),listOf(first)+entries)
     }
 
     fun deleteSet(set: WorkoutSet) {
@@ -730,11 +923,11 @@ class GymViewModel(
             _isInExerciseFocus.value = false
             _isWorkoutMinimized.value = false
             _currentTab.value = ScreenTab.WORKOUT
-            startTickers()
         }
     }
 
     fun startWorkoutFromTemplate(template: WorkoutTemplate) {
+        if (activeSession.value != null) { maximizeWorkout(); return }
         viewModelScope.launch {
             gymDao.createSession(title = template.name, startTime = System.currentTimeMillis())
             val items = gymDao.getTemplateItems(template.id)
@@ -742,10 +935,10 @@ class GymViewModel(
                 exercises.value.find { it.id == item.exerciseId }
             }
             _workoutPlan.value = planExercises
+            savePlan()
             _isInExerciseFocus.value = false
             _isWorkoutMinimized.value = false
             _currentTab.value = ScreenTab.WORKOUT
-            startTickers()
         }
     }
 
@@ -769,6 +962,7 @@ class GymViewModel(
     }
 
     fun finishWorkout(notes: String = "") {
+        if (recording.value.isNotBlank() || planBusy.value) return
         viewModelScope.launch {
             activeSession.value?.let { session ->
                 gymDao.updateSession(
@@ -777,7 +971,6 @@ class GymViewModel(
                         notes = notes.ifBlank { session.notes }
                     )
                 )
-                stopTickers()
                 _selectedExercise.value = null
                 _selectedVariation.value = null
                 _lastSetHint.value = null
@@ -813,6 +1006,7 @@ class GymViewModel(
     fun addMuscleGroup(name: String) {
         viewModelScope.launch {
             gymDao.insertMuscleGroup(name)
+            backupEdits()
         }
     }
 
@@ -827,6 +1021,7 @@ class GymViewModel(
     fun updateExerciseNotes(exercise: Exercise, newNotes: String) {
         viewModelScope.launch {
             gymDao.updateExercise(exercise.copy(notes = newNotes))
+            backupEdits()
             if (_selectedExercise.value?.id == exercise.id) {
                 _selectedExercise.value = exercise.copy(notes = newNotes)
             }
@@ -836,6 +1031,7 @@ class GymViewModel(
     fun addVariationToExercise(exerciseId: Long, name: String) {
         viewModelScope.launch {
             gymDao.insertVariation(ExerciseVariation(exerciseId = exerciseId, name = name.trim()))
+            backupEdits()
             if (_selectedExercise.value?.id == exerciseId) {
                 val variations = gymDao.getVariationsList(exerciseId)
                 _exerciseVariations.value = variations
@@ -847,6 +1043,8 @@ class GymViewModel(
     fun renameVariation(id: Long, newName: String, exerciseId: Long) {
         viewModelScope.launch {
             gymDao.updateVariationName(id, newName.trim())
+            if (_selectedVariation.value?.id == id) _selectedVariation.value = _selectedVariation.value?.copy(name = newName.trim())
+            backupEdits()
             if (_selectedExercise.value?.id == exerciseId) {
                 val variations = gymDao.getVariationsList(exerciseId)
                 _exerciseVariations.value = variations
@@ -866,6 +1064,32 @@ class GymViewModel(
         }
     }
 
+    suspend fun renameGroup(id: Long, name: String): Boolean {
+        if (name.isBlank()) return false
+        val success = gymDao.renameGroup(id, name)
+        if (success) backupEdits()
+        return success
+    }
+
+    private var pendingBackup: Job? = null
+    private fun backupEdits() {
+        pendingBackup?.cancel()
+        pendingBackup = viewModelScope.launch {
+            delay(600)
+            context?.let { GymBackupManager.saveAutoBackup(it, gymDao) }
+            markPendingCloudBackupAndSync()
+        }
+    }
+
+    fun saveHistory(original: WorkoutSession, edited: WorkoutSession, previous: List<WorkoutSet>,
+                    draft: List<WorkoutSet>, done: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val result = runCatching { gymDao.saveHistory(original, edited, previous, draft) }
+            if (result.isSuccess) backupEdits()
+            done(result.isSuccess)
+        }
+    }
+
     fun updateExerciseFull(exerciseId: Long, name: String, notes: String, icon: String, muscleGroupId: Long) {
         viewModelScope.launch {
             val updated = Exercise(
@@ -876,6 +1100,7 @@ class GymViewModel(
                 muscleGroupId = muscleGroupId
             )
             gymDao.updateExercise(updated)
+            backupEdits()
             if (_selectedExercise.value?.id == exerciseId) {
                 _selectedExercise.value = updated
             }
@@ -960,6 +1185,7 @@ class GymViewModel(
     fun updateSet(set: WorkoutSet) {
         viewModelScope.launch {
             gymDao.updateSet(set)
+            backupEdits()
         }
     }
 
@@ -1137,29 +1363,30 @@ class GymViewModel(
     }
 
     suspend fun getAiExportMarkdown(): String {
-        val exercisesList = exercises.value
+        val exercisesList = gymDao.getAllExercisesSync()
         val variationsList = gymDao.getAllVariations()
-        val sessionsList = completedSessions.value
+        val sessionsList = gymDao.getAllSessionsSync().filter { it.endTime != null }
         val setsList = gymDao.getAllSets()
         return AiExportManager.generateMarkdown(
             sessions = sessionsList,
             allSets = setsList,
             exercises = exercisesList,
             variations = variationsList
-        )
+        ) + "\n\n## GymHelper · план и факт\n" + planExport(catalogId,exercisesList,variationsList,planRows.value,setsList).toString(2)
     }
 
     suspend fun getAiExportJson(): String {
-        val exercisesList = exercises.value
+        val exercisesList = gymDao.getAllExercisesSync()
         val variationsList = gymDao.getAllVariations()
-        val sessionsList = completedSessions.value
+        val sessionsList = gymDao.getAllSessionsSync().filter { it.endTime != null }
         val setsList = gymDao.getAllSets()
-        return AiExportManager.generateJson(
+        val history = AiExportManager.generateJson(
             sessions = sessionsList,
             allSets = setsList,
             exercises = exercisesList,
             variations = variationsList
         )
+        return planExport(catalogId,exercisesList,variationsList,planRows.value,setsList).put("history",JSONArray(history)).toString(2)
     }
 
     suspend fun exportHistoryMarkdown(): String = getAiExportMarkdown()

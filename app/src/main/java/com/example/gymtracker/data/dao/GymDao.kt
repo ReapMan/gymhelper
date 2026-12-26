@@ -12,6 +12,13 @@ import com.example.gymtracker.data.model.WorkoutTemplateItem
 import kotlinx.coroutines.flow.Flow
 
 interface GymDao {
+    val planRows: kotlinx.coroutines.flow.StateFlow<List<com.example.gymtracker.plan.PlanRow>>
+    suspend fun deletePlan(key: String)
+    suspend fun importPlans(json: List<String>, start: Boolean)
+    suspend fun commitRound(session: Long, expected: String?, payload: String, batches: List<com.example.gymtracker.plan.Batch>)
+    suspend fun renameGroup(id: Long, name: String): Boolean
+    suspend fun saveHistory(original: WorkoutSession, edited: WorkoutSession, previous: List<WorkoutSet>, draft: List<WorkoutSet>)
+
     // Muscle Groups (Группы упражнений)
     fun getAllMuscleGroups(): Flow<List<MuscleGroup>>
     suspend fun insertMuscleGroup(name: String): Long

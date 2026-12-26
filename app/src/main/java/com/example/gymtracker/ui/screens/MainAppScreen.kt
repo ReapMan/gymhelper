@@ -1,4 +1,7 @@
 package com.example.gymtracker.ui.screens
+import com.example.gymtracker.ui.theme.GymText
+import com.example.gymtracker.ui.theme.Corners
+import com.example.gymtracker.ui.theme.Space
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -186,18 +189,18 @@ fun WorkoutRunningBanner(
         onClick = onReturn,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = Space.inset, vertical = Space.tight)
             .border(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
-                shape = RoundedCornerShape(16.dp)
+                shape = Corners.card
             ),
-        shape = RoundedCornerShape(16.dp),
+        shape = Corners.card,
         colors = CardDefaults.cardColors(containerColor = SurfaceDark)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = Space.page, vertical = Space.inset),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -206,7 +209,7 @@ fun WorkoutRunningBanner(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(end = 10.dp)
+                    .padding(end = Space.inset)
             ) {
                 Surface(
                     shape = CircleShape,
@@ -223,21 +226,21 @@ fun WorkoutRunningBanner(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(Space.inset))
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = session.title.ifBlank { strings.defaultWorkoutTitle },
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
+                        fontSize = GymText.label,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(Space.fine))
                     Text(
                         text = strings.workoutRunning,
-                        fontSize = 12.sp,
+                        fontSize = GymText.caption,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1
@@ -247,24 +250,24 @@ fun WorkoutRunningBanner(
 
             // Правая часть: Горизонтальный таймер-чип с моноширинным шрифтом + шеврон
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = Corners.control,
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = Space.inset, vertical = Space.tight)
                 ) {
                     Text(
                         text = formatSeconds(workoutSeconds),
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
+                        fontSize = GymText.label,
                         color = MaterialTheme.colorScheme.primary,
                         softWrap = false,
                         maxLines = 1
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(Space.tight))
                     Icon(
                         imageVector = Icons.Default.ChevronRight,
                         contentDescription = null,

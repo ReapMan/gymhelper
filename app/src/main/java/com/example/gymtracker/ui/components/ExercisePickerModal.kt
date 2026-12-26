@@ -1,4 +1,8 @@
 package com.example.gymtracker.ui.components
+import com.example.gymtracker.ui.theme.GymText
+import com.example.gymtracker.ui.theme.Corners
+import com.example.gymtracker.ui.theme.Space
+import com.example.gymtracker.ui.theme.GymSize
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -130,7 +134,7 @@ fun ExercisePickerModal(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = Space.page, vertical = Space.inset),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -151,7 +155,7 @@ fun ExercisePickerModal(
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(Space.inset))
                         Text(
                             text = strings.chooseExerciseTitle,
                             style = MaterialTheme.typography.titleLarge,
@@ -165,14 +169,14 @@ fun ExercisePickerModal(
                     if (onCreateCustomExercise != null) {
                         Surface(
                             onClick = { showCreateCustomDialog = true },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = Corners.control,
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
-                            modifier = Modifier.padding(start = 8.dp)
+                            modifier = Modifier.padding(start = Space.small)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                modifier = Modifier.padding(horizontal = Space.inset, vertical = Space.small)
                             ) {
                                 Icon(
                                     Icons.Default.Add,
@@ -180,10 +184,10 @@ fun ExercisePickerModal(
                                     modifier = Modifier.size(16.dp),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(Space.tight))
                                 Text(
                                     text = strings.createCustomExerciseShort,
-                                    fontSize = 13.sp,
+                                    fontSize = GymText.label,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary,
                                     softWrap = false,
@@ -200,7 +204,7 @@ fun ExercisePickerModal(
                     onValueChange = { searchQuery = it },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                        .padding(horizontal = Space.page, vertical = Space.tight),
                     placeholder = { Text(strings.searchPlaceholder, color = MaterialTheme.colorScheme.outline) },
                     leadingIcon = {
                         Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
@@ -213,7 +217,7 @@ fun ExercisePickerModal(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.card,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = SurfaceDark,
                         unfocusedContainerColor = SurfaceDark,
@@ -227,9 +231,9 @@ fun ExercisePickerModal(
                     LazyRow(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 6.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(vertical = Space.tight),
+                        contentPadding = PaddingValues(horizontal = Space.page),
+                        horizontalArrangement = Arrangement.spacedBy(Space.small)
                     ) {
                         // Чип «Все мышцы»
                         item {
@@ -243,7 +247,7 @@ fun ExercisePickerModal(
                                     containerColor = SurfaceDark,
                                     labelColor = MaterialTheme.colorScheme.onSurface
                                 ),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = Corners.control
                             )
                         }
 
@@ -267,7 +271,7 @@ fun ExercisePickerModal(
                                     containerColor = SurfaceDark,
                                     labelColor = MaterialTheme.colorScheme.onSurface
                                 ),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = Corners.control
                             )
                         }
                     }
@@ -285,14 +289,14 @@ fun ExercisePickerModal(
                             Icon(
                                 Icons.Default.FitnessCenter,
                                 contentDescription = null,
-                                modifier = Modifier.size(48.dp),
+                                modifier = Modifier.size(GymSize.touch),
                                 tint = MaterialTheme.colorScheme.outline
                             )
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(Space.inset))
                             Text(
                                 text = strings.noExercisesFound,
                                 color = MaterialTheme.colorScheme.outline,
-                                fontSize = 15.sp
+                                fontSize = GymText.body
                             )
                         }
                     }
@@ -301,8 +305,8 @@ fun ExercisePickerModal(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 100.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        contentPadding = PaddingValues(start = Space.page, end = Space.page, top = Space.small, bottom = 100.dp),
+                        verticalArrangement = Arrangement.spacedBy(Space.small)
                     ) {
                         groupedExercises.forEach { (group, exercisesInGroup) ->
                             // Заголовок группы мышц
@@ -310,13 +314,13 @@ fun ExercisePickerModal(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(top = 10.dp, bottom = 4.dp),
+                                        .padding(top = Space.inset, bottom = Space.tight),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
                                         text = "${localizeMuscleGroupName(group.name, strings)} (${exercisesInGroup.size})",
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
+                                        fontSize = GymText.label,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -340,9 +344,9 @@ fun ExercisePickerModal(
                                         .border(
                                             width = if (isSelected) 1.5.dp else 1.dp,
                                             color = if (isSelected) MaterialTheme.colorScheme.primary else BorderDark,
-                                            shape = RoundedCornerShape(14.dp)
+                                            shape = Corners.card
                                         ),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = Corners.card,
                                     colors = CardDefaults.cardColors(
                                         containerColor = if (isSelected) SurfaceVariantDark else SurfaceDark
                                     )
@@ -350,7 +354,7 @@ fun ExercisePickerModal(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                                            .padding(horizontal = Space.page, vertical = Space.inset),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
@@ -373,19 +377,19 @@ fun ExercisePickerModal(
                                                 }
                                             }
 
-                                            Spacer(modifier = Modifier.width(12.dp))
+                                            Spacer(modifier = Modifier.width(Space.inset))
 
                                             Column {
                                                 Text(
                                                     text = exercise.name,
                                                     fontWeight = FontWeight.SemiBold,
-                                                    fontSize = 15.sp,
+                                                    fontSize = GymText.body,
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 if (exercise.notes.isNotBlank()) {
                                                     Text(
                                                         text = exercise.notes,
-                                                        fontSize = 12.sp,
+                                                        fontSize = GymText.caption,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         maxLines = 1
                                                     )
@@ -423,7 +427,7 @@ fun ExercisePickerModal(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(Space.page),
                 enter = fadeIn(),
                 exit = fadeOut()
             ) {
@@ -434,17 +438,17 @@ fun ExercisePickerModal(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.card,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Icon(Icons.Default.Check, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(Space.small))
                     Text(
                         text = strings.addSelectedCount.format(selectedExercises.size),
-                        fontSize = 16.sp,
+                        fontSize = GymText.body,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -462,7 +466,7 @@ fun ExercisePickerModal(
             onDismissRequest = { showCreateCustomDialog = false },
             title = { Text(strings.createCustomExercise, fontWeight = FontWeight.Bold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.inset)) {
                     OutlinedTextField(
                         value = newName,
                         onValueChange = { newName = it },

@@ -1,4 +1,8 @@
 package com.example.gymtracker.ui.screens
+import com.example.gymtracker.ui.theme.GymText
+import com.example.gymtracker.ui.theme.Corners
+import com.example.gymtracker.ui.theme.Space
+import com.example.gymtracker.ui.theme.GymSize
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -142,7 +146,7 @@ fun ProgressScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .padding(horizontal = Space.small, vertical = Space.tight),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
@@ -153,11 +157,11 @@ fun ProgressScreen(
                         onBack()
                     }
                 },
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(GymSize.touch)
             ) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.cancelBtn)
             }
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(Space.tight))
             Text(
                 text = when (subSection) {
                     ProgressSubSection.HUB -> strings.progressTitle
@@ -167,7 +171,7 @@ fun ProgressScreen(
                     ProgressSubSection.CALENDAR -> "Календарь тренировок"
                 },
                 fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
+                fontSize = GymText.title,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -183,7 +187,7 @@ fun ProgressScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(24.dp),
+                        .padding(Space.section),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -238,8 +242,8 @@ private fun ProgressHubView(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(Space.page),
+        verticalArrangement = Arrangement.spacedBy(Space.inset)
     ) {
         ProgressMenuCard(
             title = "Упражнения и рекорды (PR)",
@@ -288,7 +292,7 @@ private fun ProgressMenuCard(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = Corners.card,
         colors = CardDefaults.cardColors(containerColor = SurfaceDark)
     ) {
         Row(
@@ -308,14 +312,14 @@ private fun ProgressMenuCard(
                     tint = tint,
                     modifier = Modifier.size(26.dp)
                 )
-                Spacer(modifier = Modifier.width(14.dp))
+                Spacer(modifier = Modifier.width(Space.page))
                 Column {
-                    Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(title, fontWeight = FontWeight.Bold, fontSize = GymText.body, color = MaterialTheme.colorScheme.onSurface)
+                    Spacer(modifier = Modifier.height(Space.fine))
+                    Text(subtitle, fontSize = GymText.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(Space.small))
             Icon(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
@@ -393,8 +397,8 @@ private fun ExercisesPrView(snapshot: ProgressSnapshot) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(Space.page),
+        verticalArrangement = Arrangement.spacedBy(Space.inset)
     ) {
         item {
             OutlinedTextField(
@@ -407,7 +411,7 @@ private fun ExercisesPrView(snapshot: ProgressSnapshot) {
         }
 
         item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.small)) {
                 items(filteredExercises, key = { it.id }) { ex ->
                     FilterChip(
                         selected = ex.id == selectedExerciseId,
@@ -423,7 +427,7 @@ private fun ExercisesPrView(snapshot: ProgressSnapshot) {
 
         if (variationsForSelected.isNotEmpty()) {
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.small)) {
                     item {
                         FilterChip(
                             selected = selectedVariationFilter == null,
@@ -453,7 +457,7 @@ private fun ExercisesPrView(snapshot: ProgressSnapshot) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.card,
                     colors = CardDefaults.cardColors(containerColor = SurfaceDark)
                 ) {
                     Text(
@@ -471,7 +475,7 @@ private fun ExercisesPrView(snapshot: ProgressSnapshot) {
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Space.small)
                 ) {
                     PrStatCard(
                         title = "Лучший вес",
@@ -492,7 +496,7 @@ private fun ExercisesPrView(snapshot: ProgressSnapshot) {
             }
 
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.small)) {
                     items(ExerciseMetric.entries) { metric ->
                         FilterChip(
                             selected = selectedMetric == metric,
@@ -519,13 +523,13 @@ private fun ExercisesPrView(snapshot: ProgressSnapshot) {
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.card,
                     colors = CardDefaults.cardColors(containerColor = SurfaceDark)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp)
+                            .padding(Space.page)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -535,20 +539,20 @@ private fun ExercisesPrView(snapshot: ProgressSnapshot) {
                             Text(
                                 text = "${selectedExercise.name} — ${selectedMetric.label}",
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
+                                fontSize = GymText.label,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
                                 text = "макс: ${formatWeight(maxVal)} $unit",
-                                fontSize = 12.sp,
+                                fontSize = GymText.caption,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(Space.inset))
 
                         Canvas(
                             modifier = Modifier
@@ -606,24 +610,24 @@ private fun ExercisesPrView(snapshot: ProgressSnapshot) {
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(Space.small))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
                                 text = dateFormatter.format(Date(points.first().session.startTime)),
-                                fontSize = 11.sp,
+                                fontSize = GymText.caption,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = "мин: ${formatWeight(minVal)} $unit",
-                                fontSize = 11.sp,
+                                fontSize = GymText.caption,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = dateFormatter.format(Date(points.last().session.startTime)),
-                                fontSize = 11.sp,
+                                fontSize = GymText.caption,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -634,13 +638,13 @@ private fun ExercisesPrView(snapshot: ProgressSnapshot) {
             items(points.asReversed(), key = { it.session.id }) { point ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = Corners.control,
                     colors = CardDefaults.cardColors(containerColor = SurfaceVariantDark)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .padding(horizontal = Space.page, vertical = Space.inset),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -648,11 +652,11 @@ private fun ExercisesPrView(snapshot: ProgressSnapshot) {
                             Text(
                                 text = dateFormatter.format(Date(point.session.startTime)),
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
+                                fontSize = GymText.label
                             )
                             Text(
                                 text = point.session.title.ifBlank { strings.defaultWorkoutTitle },
-                                fontSize = 12.sp,
+                                fontSize = GymText.caption,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -662,12 +666,12 @@ private fun ExercisesPrView(snapshot: ProgressSnapshot) {
                             Text(
                                 text = "макс ${formatWeight(point.maxWeight)} ${strings.kgUnit} · 1RM ${formatWeight(point.best1Rm)}",
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
+                                fontSize = GymText.label,
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
                                 text = "лучший ${formatWeight(point.bestSet.weightKg)}×${point.bestSet.reps} · тоннаж ${formatWeight(point.tonnage)} ${strings.kgUnit}",
-                                fontSize = 11.sp,
+                                fontSize = GymText.caption,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -686,10 +690,10 @@ private fun PrStatCard(
 ) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = Corners.control,
         colors = CardDefaults.cardColors(containerColor = SurfaceDark)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(Space.inset)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.EmojiEvents,
@@ -697,20 +701,20 @@ private fun PrStatCard(
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(14.dp)
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(Space.tight))
                 Text(
                     text = title,
-                    fontSize = 11.sp,
+                    fontSize = GymText.caption,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(Space.tight))
             Text(
                 text = value,
                 fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
+                fontSize = GymText.body,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -764,11 +768,11 @@ private fun MuscleVolumeView(snapshot: ProgressSnapshot) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(Space.page),
+        verticalArrangement = Arrangement.spacedBy(Space.inset)
     ) {
         item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.small)) {
                 items(VolumePeriod.entries) { p ->
                     FilterChip(
                         selected = period == p,
@@ -782,19 +786,19 @@ private fun MuscleVolumeView(snapshot: ProgressSnapshot) {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = Corners.card,
                 colors = CardDefaults.cardColors(containerColor = SurfaceDark)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(Space.page)) {
                     Text(
                         text = "Тренировок: $sessionsCount · Рабочих подходов: $totalWorkingSets",
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
+                        fontSize = GymText.body
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(Space.tight))
                     Text(
                         text = "Разминочные подходы исключены из подсчёта",
-                        fontSize = 12.sp,
+                        fontSize = GymText.caption,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -812,24 +816,24 @@ private fun MuscleVolumeView(snapshot: ProgressSnapshot) {
             items(items, key = { it.groupId }) { item ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = Corners.card,
                     colors = CardDefaults.cardColors(containerColor = SurfaceDark)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                            .padding(Space.page),
+                        verticalArrangement = Arrangement.spacedBy(Space.tight)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(item.name, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(item.name, fontWeight = FontWeight.Bold, fontSize = GymText.body)
                             Text(
                                 text = "${item.workingSets} подх. · ${formatWeight(item.tonnage)} ${strings.kgUnit}",
-                                fontSize = 13.sp,
+                                fontSize = GymText.label,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -919,20 +923,20 @@ private fun WorkoutCompareView(snapshot: ProgressSnapshot) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(Space.page),
+        verticalArrangement = Arrangement.spacedBy(Space.inset)
     ) {
         items(comparisons, key = { it.session.id }) { item ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = Corners.card,
                 colors = CardDefaults.cardColors(containerColor = SurfaceDark)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                        .padding(Space.page),
+                    verticalArrangement = Arrangement.spacedBy(Space.tight)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -942,15 +946,15 @@ private fun WorkoutCompareView(snapshot: ProgressSnapshot) {
                         Text(
                             text = item.session.title.ifBlank { strings.defaultWorkoutTitle },
                             fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
+                            fontSize = GymText.body,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(Space.small))
                         Text(
                             text = dateFormatter.format(Date(item.session.startTime)),
-                            fontSize = 12.sp,
+                            fontSize = GymText.caption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -962,7 +966,7 @@ private fun WorkoutCompareView(snapshot: ProgressSnapshot) {
                     ) {
                         Text(
                             text = "Тоннаж: ${formatWeight(item.tonnage)} ${strings.kgUnit}",
-                            fontSize = 14.sp,
+                            fontSize = GymText.label,
                             fontWeight = FontWeight.SemiBold
                         )
 
@@ -977,7 +981,7 @@ private fun WorkoutCompareView(snapshot: ProgressSnapshot) {
                             }
                             Text(
                                 text = "$sign${formatWeight(diff)} ${strings.kgUnit} ($sign$pct%)",
-                                fontSize = 13.sp,
+                                fontSize = GymText.label,
                                 fontWeight = FontWeight.Bold,
                                 color = color
                             )
@@ -987,13 +991,13 @@ private fun WorkoutCompareView(snapshot: ProgressSnapshot) {
                     if (item.prevSession == null) {
                         Text(
                             text = "Первая тренировка с этими упражнениями",
-                            fontSize = 12.sp,
+                            fontSize = GymText.caption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
                         Text(
                             text = "Против ${dateFormatter.format(Date(item.prevSession.startTime))}:",
-                            fontSize = 12.sp,
+                            fontSize = GymText.caption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         item.exerciseDeltas.forEach { d ->
@@ -1010,16 +1014,16 @@ private fun WorkoutCompareView(snapshot: ProgressSnapshot) {
                             ) {
                                 Text(
                                     text = d.name,
-                                    fontSize = 12.sp,
+                                    fontSize = GymText.caption,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(Space.small))
                                 Text(
                                     text = "${formatWeight(d.prevMax)} → ${formatWeight(d.currMax)} ${strings.kgUnit} ($sign${formatWeight(diff)})",
-                                    fontSize = 12.sp,
+                                    fontSize = GymText.caption,
                                     color = deltaColor,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -1094,16 +1098,16 @@ private fun WorkoutCalendarView(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(Space.page),
+        verticalArrangement = Arrangement.spacedBy(Space.inset)
     ) {
         // Переключатель месяца
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = Corners.card,
             colors = CardDefaults.cardColors(containerColor = SurfaceDark)
         ) {
-            Column(modifier = Modifier.padding(12.dp)) {
+            Column(modifier = Modifier.padding(Space.inset)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1119,12 +1123,12 @@ private fun WorkoutCalendarView(
                             }
                             selectedDay = null
                         },
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(GymSize.touch)
                     ) {
                         Icon(Icons.Default.ChevronLeft, contentDescription = "Предыдущий месяц")
                     }
 
-                    Text(monthTitle, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(monthTitle, fontWeight = FontWeight.Bold, fontSize = GymText.body)
 
                     IconButton(
                         onClick = {
@@ -1136,13 +1140,13 @@ private fun WorkoutCalendarView(
                             }
                             selectedDay = null
                         },
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(GymSize.touch)
                     ) {
                         Icon(Icons.Default.ChevronRight, contentDescription = "Следующий месяц")
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(Space.small))
 
                 // Заголовок дней недели
                 Row(modifier = Modifier.fillMaxWidth()) {
@@ -1151,14 +1155,14 @@ private fun WorkoutCalendarView(
                             text = wd,
                             modifier = Modifier.weight(1f),
                             textAlign = TextAlign.Center,
-                            fontSize = 12.sp,
+                            fontSize = GymText.caption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(Space.tight))
 
                 val (offset, maxDay) = daysInMonth
                 val totalCells = offset + maxDay
@@ -1167,7 +1171,7 @@ private fun WorkoutCalendarView(
                 for (r in 0 until rows) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Space.tight)
                     ) {
                         for (c in 0 until 7) {
                             val cellIndex = r * 7 + c
@@ -1179,7 +1183,7 @@ private fun WorkoutCalendarView(
                                     modifier = Modifier
                                         .weight(1f)
                                         .aspectRatio(1f)
-                                        .padding(2.dp)
+                                        .padding(Space.fine)
                                         .clip(CircleShape)
                                         .background(
                                             when {
@@ -1199,7 +1203,7 @@ private fun WorkoutCalendarView(
                                 ) {
                                     Text(
                                         text = "$dayNum",
-                                        fontSize = 13.sp,
+                                        fontSize = GymText.label,
                                         fontWeight = if (hasWorkout) FontWeight.Bold else FontWeight.Normal,
                                         color = if (hasWorkout) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                     )
@@ -1216,14 +1220,14 @@ private fun WorkoutCalendarView(
         // Итоги месяца
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = Corners.card,
             colors = CardDefaults.cardColors(containerColor = SurfaceDark)
         ) {
             Text(
                 text = "За месяц: $monthWorkoutsCount трен. · $monthSetsCount подх. · ${formatWeight(monthTonnage)} ${strings.kgUnit}",
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(Space.page),
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp
+                fontSize = GymText.label
             )
         }
 
@@ -1234,27 +1238,27 @@ private fun WorkoutCalendarView(
                 Text(
                     text = "В этот день тренировок не было",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp
+                    fontSize = GymText.label
                 )
             } else {
                 selectedList.forEach { sess ->
                     val sSets = setsBySession[sess.id].orEmpty()
                     val ton = sSets.sumOf { (it.weightKg * it.reps).toDouble() }.toFloat()
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = Corners.control,
                         color = SurfaceVariantDark,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
+                        Column(modifier = Modifier.padding(Space.page)) {
                             Text(
                                 text = sess.title.ifBlank { strings.defaultWorkoutTitle },
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp
+                                fontSize = GymText.body
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Spacer(modifier = Modifier.height(Space.fine))
                             Text(
                                 text = "Подходов: ${sSets.size} · Тоннаж: ${formatWeight(ton)} ${strings.kgUnit}",
-                                fontSize = 12.sp,
+                                fontSize = GymText.caption,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }

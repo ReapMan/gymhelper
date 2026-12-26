@@ -1,6 +1,20 @@
 package com.example.gymtracker.ui.i18n
 
 val StringsRu = AppStrings(
+    stopwatchInfo = "Считает время отдыха с нуля без ограничений",
+    countdownInfo = "Вибрация в конце отдыха. Время можно менять прямо на тренировке.",
+    editExercise = "Изменить упражнение",
+    editGroup = "Переименовать группу",
+    groupLabel = "Группа",
+    groupTitle = "Группы мышц",
+    groupDuplicate = "Такое название уже занято",
+    newGroup = "Новая группа",
+    newExercise = "Новое упражнение",
+    editVariant = "Изменить вариант",
+    exactAlarm = "Разрешить точный сигнал отдыха",
+    timeLabel = "Начало",
+    lengthLabel = "Минуты",
+    saveError = "Не удалось сохранить. Открой тренировку заново.",
     // Bottom Navigation
     navWorkout = "Тренировка",
     navPrograms = "Программы",

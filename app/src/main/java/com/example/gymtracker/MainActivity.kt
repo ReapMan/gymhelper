@@ -29,9 +29,36 @@ class MainActivity : ComponentActivity() {
         GymViewModelFactory(app.gymDao, app.applicationContext)
     }
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.setVisible(true)
+    }
+
+    override fun onStop() {
+        viewModel.setVisible(false)
+        super.onStop()
+    }
+
+    private fun receivePlan(source: android.content.Intent?) {
+        if (source?.action != android.content.Intent.ACTION_SEND) return
+        val text = source.getCharSequenceExtra(android.content.Intent.EXTRA_TEXT)?.toString()
+        @Suppress("DEPRECATION")
+        val stream = source.getParcelableExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM)
+        when {
+            stream != null && stream.scheme == "content" -> viewModel.readPlan(stream)
+            !text.isNullOrBlank() -> viewModel.openImport(text.take(com.example.gymtracker.plan.PlanFormat.LIMIT + 1))
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        receivePlan(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) receivePlan(intent)
         setContent {
             val themeColor by viewModel.themeColor.collectAsState()
             val appLanguage by viewModel.appLanguage.collectAsState()
@@ -59,6 +86,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 GymTrackerTheme(themeColor = themeColor) {
                     MainAppScreen(viewModel = viewModel)
+                    com.example.gymtracker.ui.plans.PlanHost(viewModel)
                 }
             }
         }

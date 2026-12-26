@@ -1,4 +1,8 @@
 package com.example.gymtracker.ui.screens
+import com.example.gymtracker.ui.theme.GymText
+import com.example.gymtracker.ui.theme.Corners
+import com.example.gymtracker.ui.theme.Space
+import com.example.gymtracker.ui.theme.GymSize
 
 import android.content.Intent
 import android.net.Uri
@@ -141,21 +145,21 @@ fun MenuScreen(
                 modifier = modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(Space.page),
+                verticalArrangement = Arrangement.spacedBy(Space.inset)
             ) {
                 Text(
                     text = strings.menuTitle,
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Black
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(Space.tight))
 
                 // КНОПКА «БАЗА УПРАЖНЕНИЙ»
                 Card(
                     onClick = { subScreen = MenuSubScreen.EXERCISES_DATABASE },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.card,
                     colors = CardDefaults.cardColors(containerColor = SurfaceDark)
                 ) {
                     Row(
@@ -175,13 +179,13 @@ fun MenuScreen(
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(26.dp)
                             )
-                            Spacer(modifier = Modifier.width(14.dp))
+                            Spacer(modifier = Modifier.width(Space.page))
                             Column {
-                                Text(strings.exerciseDatabase, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Text(strings.exerciseDatabaseDesc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(strings.exerciseDatabase, fontWeight = FontWeight.Bold, fontSize = GymText.body)
+                                Text(strings.exerciseDatabaseDesc, fontSize = GymText.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(Space.small))
                         Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -190,7 +194,7 @@ fun MenuScreen(
                 Card(
                     onClick = { subScreen = MenuSubScreen.PROGRESS },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.card,
                     colors = CardDefaults.cardColors(containerColor = SurfaceDark)
                 ) {
                     Row(
@@ -210,13 +214,13 @@ fun MenuScreen(
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(26.dp)
                             )
-                            Spacer(modifier = Modifier.width(14.dp))
+                            Spacer(modifier = Modifier.width(Space.page))
                             Column {
-                                Text(strings.progressTitle, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Text(strings.progressDesc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(strings.progressTitle, fontWeight = FontWeight.Bold, fontSize = GymText.body)
+                                Text(strings.progressDesc, fontSize = GymText.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(Space.small))
                         Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -225,7 +229,7 @@ fun MenuScreen(
                 Card(
                     onClick = { subScreen = MenuSubScreen.AI_EXPORT },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.card,
                     colors = CardDefaults.cardColors(containerColor = SurfaceDark)
                 ) {
                     Row(
@@ -245,13 +249,13 @@ fun MenuScreen(
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(26.dp)
                             )
-                            Spacer(modifier = Modifier.width(14.dp))
+                            Spacer(modifier = Modifier.width(Space.page))
                             Column {
-                                Text(strings.aiExportTitle, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Text(strings.aiExportDesc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(strings.aiExportTitle, fontWeight = FontWeight.Bold, fontSize = GymText.body)
+                                Text(strings.aiExportDesc, fontSize = GymText.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(Space.small))
                         Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -260,7 +264,7 @@ fun MenuScreen(
                 Card(
                     onClick = { subScreen = MenuSubScreen.BACKUP_RESTORE },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.card,
                     colors = CardDefaults.cardColors(containerColor = SurfaceDark)
                 ) {
                     Row(
@@ -280,13 +284,13 @@ fun MenuScreen(
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(26.dp)
                             )
-                            Spacer(modifier = Modifier.width(14.dp))
+                            Spacer(modifier = Modifier.width(Space.page))
                             Column {
-                                Text(strings.backupRestoreTitle, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Text(strings.backupRestoreDesc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(strings.backupRestoreTitle, fontWeight = FontWeight.Bold, fontSize = GymText.body)
+                                Text(strings.backupRestoreDesc, fontSize = GymText.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(Space.small))
                         Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -295,7 +299,7 @@ fun MenuScreen(
                 Card(
                     onClick = { subScreen = MenuSubScreen.SETTINGS },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.card,
                     colors = CardDefaults.cardColors(containerColor = SurfaceDark)
                 ) {
                     Row(
@@ -315,13 +319,13 @@ fun MenuScreen(
                                 tint = SecondaryAccent,
                                 modifier = Modifier.size(26.dp)
                             )
-                            Spacer(modifier = Modifier.width(14.dp))
+                            Spacer(modifier = Modifier.width(Space.page))
                             Column {
-                                Text(strings.settingsTitle, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Text(strings.settingsDesc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(strings.settingsTitle, fontWeight = FontWeight.Bold, fontSize = GymText.body)
+                                Text(strings.settingsDesc, fontSize = GymText.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(Space.small))
                         Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -331,25 +335,25 @@ fun MenuScreen(
                 // КАРТОЧКА «О ПРИЛОЖЕНИИ»
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.card,
                     colors = CardDefaults.cardColors(containerColor = SurfaceDark)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = Space.page, vertical = Space.inset),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
                             text = strings.creatorsLabel,
-                            fontSize = 13.sp,
+                            fontSize = GymText.label,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = "${strings.appVersionLabel.substringBeforeLast(" ")} ${com.example.gymtracker.BuildConfig.VERSION_NAME}",
-                            fontSize = 12.sp,
+                            fontSize = GymText.caption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -362,13 +366,13 @@ fun MenuScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .padding(horizontal = Space.small, vertical = Space.tight),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = { subScreen = MenuSubScreen.ROOT }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.cancelBtn)
                     }
-                    Text(strings.exerciseDatabase, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(strings.exerciseDatabase, fontWeight = FontWeight.Bold, fontSize = GymText.heading)
                 }
                 ExercisesScreen(viewModel = viewModel, modifier = Modifier.fillMaxSize())
             }
@@ -419,28 +423,28 @@ fun MenuScreen(
                 modifier = modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(Space.page),
+                verticalArrangement = Arrangement.spacedBy(Space.page)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { subScreen = MenuSubScreen.ROOT }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.cancelBtn)
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(strings.settingsTitle, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                    Spacer(modifier = Modifier.width(Space.small))
+                    Text(strings.settingsTitle, fontWeight = FontWeight.Bold, fontSize = GymText.title)
                 }
 
                 // КАРТОЧКА: ВЫБОР ЯЗЫКА ПРИЛОЖЕНИЯ
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.card,
                     colors = CardDefaults.cardColors(containerColor = SurfaceDark)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                            .padding(Space.page),
+                        verticalArrangement = Arrangement.spacedBy(Space.page)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -452,27 +456,27 @@ fun MenuScreen(
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(24.dp)
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(Space.inset))
                             Column {
-                                Text(strings.languageSettingTitle, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text(strings.languageSettingTitle, fontWeight = FontWeight.Bold, fontSize = GymText.body)
                                 Text(
                                     strings.languageSettingDesc,
-                                    fontSize = 12.sp,
+                                    fontSize = GymText.caption,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Space.small)) {
                             AppLanguage.entries.forEach { lang ->
                                 val isSelected = currentLanguage == lang
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(Corners.control)
                                         .clickable { viewModel.setAppLanguage(lang) },
                                     color = if (isSelected) SurfaceVariantDark else SurfaceDark,
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = Corners.control,
                                     border = if (isSelected) {
                                         BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
                                     } else {
@@ -482,7 +486,7 @@ fun MenuScreen(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                                            .padding(horizontal = Space.page, vertical = Space.inset),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
@@ -490,19 +494,19 @@ fun MenuScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.weight(1f)
                         ) {
-                                            Text(lang.flag, fontSize = 20.sp)
-                                            Spacer(modifier = Modifier.width(12.dp))
+                                            Text(lang.flag, fontSize = GymText.title)
+                                            Spacer(modifier = Modifier.width(Space.inset))
                                             Column {
                                                 Text(
                                                     text = lang.nativeName,
                                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                    fontSize = 14.sp,
+                                                    fontSize = GymText.label,
                                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                                 )
                                                 if (lang.displayName != lang.nativeName) {
                                                     Text(
                                                         text = lang.displayName,
-                                                        fontSize = 11.sp,
+                                                        fontSize = GymText.caption,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
                                                 }
@@ -527,13 +531,13 @@ fun MenuScreen(
                 // КАРТОЧКА: УВЕДОМЛЕНИЕ АКТИВНОЙ ТРЕНИРОВКИ В ШТОРКЕ
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.card,
                     colors = CardDefaults.cardColors(containerColor = SurfaceDark)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(Space.page),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -541,7 +545,7 @@ fun MenuScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(end = 12.dp)
+                                .padding(end = Space.inset)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Notifications,
@@ -549,13 +553,13 @@ fun MenuScreen(
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(24.dp)
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(Space.inset))
                             Column {
-                                Text(strings.notificationSettingTitle, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(strings.notificationSettingTitle, fontWeight = FontWeight.Bold, fontSize = GymText.body)
+                                Spacer(modifier = Modifier.height(Space.fine))
                                 Text(
                                     strings.notificationSettingDesc,
-                                    fontSize = 12.sp,
+                                    fontSize = GymText.caption,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -575,14 +579,14 @@ fun MenuScreen(
                 // КАРТОЧКА: РЕЖИМ ОТДЫХА (СЕКУНДОМЕР / ТАЙМЕР)
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.card,
                     colors = CardDefaults.cardColors(containerColor = SurfaceDark)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                            .padding(Space.page),
+                        verticalArrangement = Arrangement.spacedBy(Space.page)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -594,27 +598,27 @@ fun MenuScreen(
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(24.dp)
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(Space.inset))
                             Column {
-                                Text(strings.restModeTitle, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text(strings.restModeTitle, fontWeight = FontWeight.Bold, fontSize = GymText.body)
                                 Text(
                                     strings.restModeDesc,
-                                    fontSize = 12.sp,
+                                    fontSize = GymText.caption,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Space.small)) {
                             // Опция 1: Секундомер
                             val isStopwatch = restTimerMode == RestTimerMode.STOPWATCH
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(Corners.control)
                                     .clickable { viewModel.setRestTimerMode(RestTimerMode.STOPWATCH) },
                                 color = if (isStopwatch) SurfaceVariantDark else SurfaceDark,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = Corners.control,
                                 border = if (isStopwatch) {
                                     BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
                                 } else {
@@ -624,7 +628,7 @@ fun MenuScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        .padding(horizontal = Space.page, vertical = Space.inset),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
@@ -632,12 +636,12 @@ fun MenuScreen(
                                         Text(
                                             text = strings.restModeStopwatch,
                                             fontWeight = if (isStopwatch) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 14.sp,
+                                            fontSize = GymText.label,
                                             color = if (isStopwatch) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
-                                            text = "Прямой отсчет времени от 00:00 вверх без ограничений",
-                                            fontSize = 11.sp,
+                                            text = strings.stopwatchInfo,
+                                            fontSize = GymText.caption,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
@@ -657,10 +661,10 @@ fun MenuScreen(
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(Corners.control)
                                     .clickable { viewModel.setRestTimerMode(RestTimerMode.COUNTDOWN) },
                                 color = if (isCountdown) SurfaceVariantDark else SurfaceDark,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = Corners.control,
                                 border = if (isCountdown) {
                                     BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
                                 } else {
@@ -670,7 +674,7 @@ fun MenuScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        .padding(horizontal = Space.page, vertical = Space.inset),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
@@ -678,12 +682,12 @@ fun MenuScreen(
                                         Text(
                                             text = strings.restModeCountdown,
                                             fontWeight = if (isCountdown) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 14.sp,
+                                            fontSize = GymText.label,
                                             color = if (isCountdown) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
-                                            text = "Обратный отсчет с сигналом вибрации и регулировкой прямо на тренировке",
-                                            fontSize = 11.sp,
+                                            text = strings.countdownInfo,
+                                            fontSize = GymText.caption,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
@@ -701,10 +705,21 @@ fun MenuScreen(
 
                         // Если выбран режим таймера: настройка времени по умолчанию
                         if (restTimerMode == RestTimerMode.COUNTDOWN) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            val context = LocalContext.current
+                            if (android.os.Build.VERSION.SDK_INT >= 31 &&
+                                !context.getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms()) {
+                                androidx.compose.material3.TextButton(onClick = {
+                                    val intent = android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                        android.net.Uri.parse("package:" + context.packageName))
+                                    try { context.startActivity(intent) } catch (_: android.content.ActivityNotFoundException) {
+                                        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
+                                    }
+                                }) { Text(strings.exactAlarm) }
+                            }
+                            Spacer(modifier = Modifier.height(Space.tight))
                             Text(
                                 text = strings.defaultRestTimeTitle,
-                                fontSize = 13.sp,
+                                fontSize = GymText.label,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -712,13 +727,13 @@ fun MenuScreen(
                             // Быстрые чипы пресетов времени
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(Space.tight)
                             ) {
                                 listOf(30L, 60L, 90L, 120L, 180L).forEach { sec ->
                                     val isCurrent = defaultRestSeconds == sec
                                     Surface(
                                         onClick = { viewModel.setDefaultRestSeconds(sec) },
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = Corners.chip,
                                         color = if (isCurrent) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
                                                 else MaterialTheme.colorScheme.surfaceVariant,
                                         border = BorderStroke(
@@ -734,7 +749,7 @@ fun MenuScreen(
                                         ) {
                                             Text(
                                                 text = if (sec >= 60 && sec % 60 == 0L) "${sec / 60}м" else "${sec}с",
-                                                fontSize = 12.sp,
+                                                fontSize = GymText.caption,
                                                 fontWeight = FontWeight.Bold,
                                                 color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                             )
@@ -774,14 +789,14 @@ fun MenuScreen(
                 // КАРТОЧКА: ШАГИ БЫСТРОГО ВЕСА
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.card,
                     colors = CardDefaults.cardColors(containerColor = SurfaceDark)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                            .padding(Space.page),
+                        verticalArrangement = Arrangement.spacedBy(Space.page)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -793,27 +808,27 @@ fun MenuScreen(
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(24.dp)
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(Space.inset))
                             Column {
-                                Text(strings.quickWeightStepsTitle, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text(strings.quickWeightStepsTitle, fontWeight = FontWeight.Bold, fontSize = GymText.body)
                                 Text(
                                     strings.quickWeightStepsDesc,
-                                    fontSize = 12.sp,
+                                    fontSize = GymText.caption,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Space.small)) {
                             QuickWeightStepVariant.entries.forEach { variant ->
                                 val isSelected = quickWeightStepsVariant == variant
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(Corners.control)
                                         .clickable { viewModel.setQuickWeightStepsVariant(variant) },
                                     color = if (isSelected) SurfaceVariantDark else SurfaceDark,
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = Corners.control,
                                     border = if (isSelected) {
                                         BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
                                     } else {
@@ -823,8 +838,8 @@ fun MenuScreen(
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            .padding(horizontal = Space.page, vertical = Space.inset),
+                                        verticalArrangement = Arrangement.spacedBy(Space.small)
                                     ) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
@@ -835,13 +850,13 @@ fun MenuScreen(
                                                 Text(
                                                     text = variant.title,
                                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                    fontSize = 14.sp,
+                                                    fontSize = GymText.label,
                                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                                 )
                                                 Text(
                                                     text = if (variant == QuickWeightStepVariant.STANDARD) "Стандартный набор для базовых штанг и тренажеров"
                                                            else "Точный набор с микрошагом 0.3 кг и для гантелей",
-                                                    fontSize = 11.sp,
+                                                    fontSize = GymText.caption,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
@@ -859,14 +874,14 @@ fun MenuScreen(
                                         // Превью кнопок
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(Space.tight)
                                         ) {
                                             variant.steps.forEach { step ->
                                                 val formatted = if (step % 1f == 0f) step.toInt().toString() else "%.1f".format(java.util.Locale.US, step)
                                                 val label = if (step > 0) "+$formatted" else formatted
                                                 val isPlus = step > 0
                                                 Surface(
-                                                    shape = RoundedCornerShape(6.dp),
+                                                    shape = Corners.chip,
                                                     color = if (isPlus) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                                             else MaterialTheme.colorScheme.surfaceVariant,
                                                     modifier = Modifier.weight(1f).height(28.dp)
@@ -877,7 +892,7 @@ fun MenuScreen(
                                                     ) {
                                                         Text(
                                                             text = label,
-                                                            fontSize = 11.sp,
+                                                            fontSize = GymText.caption,
                                                             fontWeight = FontWeight.SemiBold,
                                                             color = if (isPlus) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                                         )
@@ -895,14 +910,14 @@ fun MenuScreen(
                 // КАРТОЧКА: ТЕГИ И ОЩУЩЕНИЯ В ПОДХОДАХ
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.card,
                     colors = CardDefaults.cardColors(containerColor = SurfaceDark)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                            .padding(Space.page),
+                        verticalArrangement = Arrangement.spacedBy(Space.page)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -913,7 +928,7 @@ fun MenuScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .padding(end = 12.dp)
+                                    .padding(end = Space.inset)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Label,
@@ -921,13 +936,13 @@ fun MenuScreen(
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(24.dp)
                                 )
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(Space.inset))
                                 Column {
-                                    Text("Теги и ощущения", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text("Теги и ощущения", fontWeight = FontWeight.Bold, fontSize = GymText.body)
+                                    Spacer(modifier = Modifier.height(Space.fine))
                                     Text(
                                         "Показывать кнопки тегов и типа сета при записи подходов",
-                                        fontSize = 12.sp,
+                                        fontSize = GymText.caption,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -945,22 +960,22 @@ fun MenuScreen(
 
                         if (isSetTagsEnabled) {
                             // Блок: Ощущения / Тип сета
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Space.tight)) {
                                 Text(
                                     text = "Ощущения / Тип сета:",
-                                    fontSize = 13.sp,
+                                    fontSize = GymText.label,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(Space.tight),
+                                    verticalArrangement = Arrangement.spacedBy(Space.tight)
                                 ) {
                                     availableFeelings.forEach { feeling ->
                                         FilterChip(
                                             selected = true,
                                             onClick = { },
-                                            label = { Text(feeling, fontSize = 12.sp) },
+                                            label = { Text(feeling, fontSize = GymText.caption) },
                                             trailingIcon = {
                                                 if (availableFeelings.size > 1) {
                                                     Icon(
@@ -972,7 +987,7 @@ fun MenuScreen(
                                                     )
                                                 }
                                             },
-                                            shape = RoundedCornerShape(8.dp)
+                                            shape = Corners.chip
                                         )
                                     }
                                     Surface(
@@ -980,38 +995,38 @@ fun MenuScreen(
                                             newFeelingText = ""
                                             showAddFeelingDialog = true
                                         },
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = Corners.chip,
                                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            modifier = Modifier.padding(horizontal = Space.inset, vertical = Space.tight),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Добавить", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                                            Spacer(modifier = Modifier.width(Space.tight))
+                                            Text("Добавить", fontSize = GymText.caption, color = MaterialTheme.colorScheme.primary)
                                         }
                                     }
                                 }
                             }
 
                             // Блок: Теги подхода
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Space.tight)) {
                                 Text(
                                     text = "Теги подхода:",
-                                    fontSize = 13.sp,
+                                    fontSize = GymText.label,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(Space.tight),
+                                    verticalArrangement = Arrangement.spacedBy(Space.tight)
                                 ) {
                                     availableTags.forEach { tag ->
                                         FilterChip(
                                             selected = true,
                                             onClick = { },
-                                            label = { Text(tag, fontSize = 12.sp) },
+                                            label = { Text(tag, fontSize = GymText.caption) },
                                             trailingIcon = {
                                                 if (availableTags.size > 1) {
                                                     Icon(
@@ -1023,7 +1038,7 @@ fun MenuScreen(
                                                     )
                                                 }
                                             },
-                                            shape = RoundedCornerShape(8.dp)
+                                            shape = Corners.chip
                                         )
                                     }
                                     Surface(
@@ -1031,16 +1046,16 @@ fun MenuScreen(
                                             newTagText = ""
                                             showAddTagDialog = true
                                         },
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = Corners.chip,
                                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            modifier = Modifier.padding(horizontal = Space.inset, vertical = Space.tight),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Добавить", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                                            Spacer(modifier = Modifier.width(Space.tight))
+                                            Text("Добавить", fontSize = GymText.caption, color = MaterialTheme.colorScheme.primary)
                                         }
                                     }
                                 }
@@ -1053,7 +1068,7 @@ fun MenuScreen(
                                 },
                                 modifier = Modifier.align(Alignment.End)
                             ) {
-                                Text("Сбросить по умолчанию", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
+                                Text("Сбросить по умолчанию", fontSize = GymText.caption, color = MaterialTheme.colorScheme.outline)
                             }
                         }
                     }
@@ -1062,14 +1077,14 @@ fun MenuScreen(
                 // КАРТОЧКА: ВЫБОР ЦВЕТОВОЙ СХЕМЫ
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Corners.card,
                     colors = CardDefaults.cardColors(containerColor = SurfaceDark)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                            .padding(Space.page),
+                        verticalArrangement = Arrangement.spacedBy(Space.page)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -1081,27 +1096,27 @@ fun MenuScreen(
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(24.dp)
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(Space.inset))
                             Column {
-                                Text(strings.colorSchemeTitle, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text(strings.colorSchemeTitle, fontWeight = FontWeight.Bold, fontSize = GymText.body)
                                 Text(
                                     strings.colorSchemeDesc,
-                                    fontSize = 12.sp,
+                                    fontSize = GymText.caption,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Space.small)) {
                             AppThemeColor.entries.forEach { themeOption ->
                                 val isSelected = currentThemeColor == themeOption
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(Corners.control)
                                         .clickable { viewModel.setThemeColor(themeOption) },
                                     color = if (isSelected) SurfaceVariantDark else SurfaceDark,
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = Corners.control,
                                     border = if (isSelected) {
                                         BorderStroke(1.5.dp, themeOption.primary)
                                     } else {
@@ -1111,7 +1126,7 @@ fun MenuScreen(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                                            .padding(horizontal = Space.page, vertical = Space.inset),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
@@ -1130,11 +1145,11 @@ fun MenuScreen(
                                                         CircleShape
                                                     )
                                             )
-                                            Spacer(modifier = Modifier.width(12.dp))
+                                            Spacer(modifier = Modifier.width(Space.inset))
                                             Text(
                                                 text = themeOption.title,
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                fontSize = 14.sp,
+                                                fontSize = GymText.label,
                                                 color = if (isSelected) themeOption.primary else MaterialTheme.colorScheme.onSurface
                                             )
                                         }
@@ -1252,19 +1267,19 @@ private fun AiExportView(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(Space.page),
+        verticalArrangement = Arrangement.spacedBy(Space.page)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.cancelBtn)
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(strings.aiExportTitle, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Spacer(modifier = Modifier.width(Space.small))
+            Text(strings.aiExportTitle, fontWeight = FontWeight.Bold, fontSize = GymText.title)
         }
 
         // Переключатель формата
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.small)) {
             FilterChip(
                 selected = selectedFormat == "Markdown",
                 onClick = { selectedFormat = "Markdown" },
@@ -1282,18 +1297,18 @@ private fun AiExportView(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            shape = RoundedCornerShape(12.dp),
+            shape = Corners.control,
             colors = CardDefaults.cardColors(containerColor = SurfaceDark)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(12.dp)
+                    .padding(Space.inset)
             ) {
                 Text(
                     text = if (isGenerating) "Генерация выгрузки..." else exportText,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
+                    fontSize = GymText.caption,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .fillMaxSize()
@@ -1305,7 +1320,7 @@ private fun AiExportView(
         // Кнопки действий: Копировать и Поделиться
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(Space.inset)
         ) {
             Button(
                 onClick = {
@@ -1313,10 +1328,10 @@ private fun AiExportView(
                     Toast.makeText(context, "Выгрузка скопирована в буфер!", Toast.LENGTH_SHORT).show()
                 },
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp)
+                shape = Corners.control
             ) {
                 Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(Space.tight))
                 Text("Скопировать")
             }
 
@@ -1330,10 +1345,10 @@ private fun AiExportView(
                     context.startActivity(Intent.createChooser(shareIntent, "Поделиться экспортом"))
                 },
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp)
+                shape = Corners.control
             ) {
                 Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(Space.tight))
                 Text("Поделиться")
             }
         }
@@ -1410,28 +1425,28 @@ private fun BackupRestoreView(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(Space.page),
+        verticalArrangement = Arrangement.spacedBy(Space.page)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.cancelBtn)
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(strings.backupRestoreTitle, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Spacer(modifier = Modifier.width(Space.small))
+            Text(strings.backupRestoreTitle, fontWeight = FontWeight.Bold, fontSize = GymText.title)
         }
 
         // Карточка: Облачный бэкап (Google / Firebase)
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = Corners.card,
             colors = CardDefaults.cardColors(containerColor = SurfaceDark)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(Space.page),
+                verticalArrangement = Arrangement.spacedBy(Space.inset)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -1440,14 +1455,14 @@ private fun BackupRestoreView(
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text("Облачный бэкап (Google / Firebase)", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Spacer(modifier = Modifier.width(Space.inset))
+                    Text("Облачный бэкап (Google / Firebase)", fontWeight = FontWeight.Bold, fontSize = GymText.body)
                 }
 
                 if (cloudUser == null) {
                     Text(
                         text = "Войдите через Google, чтобы автоматически сохранять копию базы после каждой завершённой тренировки и восстанавливать её на любом устройстве.",
-                        fontSize = 13.sp,
+                        fontSize = GymText.label,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
@@ -1470,8 +1485,8 @@ private fun BackupRestoreView(
                         enabled = !isCloudSyncing,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(12.dp)
+                            .heightIn(min = GymSize.touch),
+                        shape = Corners.control
                     ) {
                         if (isCloudSyncing) {
                             CircularProgressIndicator(
@@ -1479,27 +1494,27 @@ private fun BackupRestoreView(
                                 strokeWidth = 2.dp,
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(Space.small))
                         }
                         Text("Войти через Google")
                     }
                 } else {
                     val user = cloudUser!!
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.fine)) {
                         Text(
                             text = user.displayName?.takeIf { it.isNotBlank() } ?: (user.email ?: "Google-аккаунт"),
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp,
+                            fontSize = GymText.label,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         if (!user.email.isNullOrBlank()) {
                             Text(
                                 text = user.email,
-                                fontSize = 12.sp,
+                                fontSize = GymText.caption,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(Space.tight))
                         val statusText = if (cloudLastBackupTime != null && cloudLastBackupTime!! > 0L) {
                             val formatted = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
                                 .format(Date(cloudLastBackupTime!!))
@@ -1512,14 +1527,14 @@ private fun BackupRestoreView(
                         }
                         Text(
                             text = statusText,
-                            fontSize = 12.sp,
+                            fontSize = GymText.caption,
                             color = MaterialTheme.colorScheme.primary
                         )
                         if (hasPendingCloudBackup) {
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Spacer(modifier = Modifier.height(Space.fine))
                             Text(
                                 text = "Есть несинхронизированные изменения — отправятся при появлении сети",
-                                fontSize = 11.sp,
+                                fontSize = GymText.caption,
                                 color = MaterialTheme.colorScheme.secondary
                             )
                         }
@@ -1549,8 +1564,8 @@ private fun BackupRestoreView(
                         enabled = !isCloudSyncing,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(12.dp)
+                            .heightIn(min = GymSize.touch),
+                        shape = Corners.control
                     ) {
                         if (isCloudSyncing) {
                             CircularProgressIndicator(
@@ -1561,7 +1576,7 @@ private fun BackupRestoreView(
                         } else {
                             Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                         }
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(Space.small))
                         Text("Сохранить в облако сейчас")
                     }
 
@@ -1584,46 +1599,46 @@ private fun BackupRestoreView(
                         enabled = !isCloudSyncing,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(12.dp)
+                            .heightIn(min = GymSize.touch),
+                        shape = Corners.control
                     ) {
                         Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(Space.small))
                         Text("Восстановить из облака")
                     }
 
                     if (cloudBackupHistory.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(Space.tight))
                         Text(
                             text = "История облачных снимков (${cloudBackupHistory.size}):",
-                            fontSize = 12.sp,
+                            fontSize = GymText.caption,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         val snapDateFormat = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
                         cloudBackupHistory.forEach { snap ->
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = Corners.control,
                                 color = SurfaceVariantDark,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        .padding(horizontal = Space.inset, vertical = Space.small),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = snapDateFormat.format(Date(snap.updatedAt)),
-                                            fontSize = 13.sp,
+                                            fontSize = GymText.label,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
                                             text = "${snap.sessionsCount} трен. · ${snap.setsCount} подх.",
-                                            fontSize = 11.sp,
+                                            fontSize = GymText.caption,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
@@ -1644,7 +1659,7 @@ private fun BackupRestoreView(
                                             }
                                         },
                                         enabled = !isCloudSyncing,
-                                        modifier = Modifier.heightIn(min = 48.dp)
+                                        modifier = Modifier.heightIn(min = GymSize.touch)
                                     ) {
                                         Text("Откатить")
                                     }
@@ -1667,14 +1682,14 @@ private fun BackupRestoreView(
         // Карточка: Полный бэкап в JSON
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = Corners.card,
             colors = CardDefaults.cardColors(containerColor = SurfaceDark)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(Space.page),
+                verticalArrangement = Arrangement.spacedBy(Space.inset)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -1683,13 +1698,13 @@ private fun BackupRestoreView(
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text("Экспорт всей базы (Snapshot)", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Spacer(modifier = Modifier.width(Space.inset))
+                    Text("Экспорт всей базы (Snapshot)", fontWeight = FontWeight.Bold, fontSize = GymText.body)
                 }
 
                 Text(
                     text = "Сохраняет тренировки, все подходы, программы, упражнения и пользовательские фишки в один JSON файл.",
-                    fontSize = 13.sp,
+                    fontSize = GymText.label,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
@@ -1699,10 +1714,10 @@ private fun BackupRestoreView(
                         exportLauncher.launch(fileName)
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = Corners.control
                 ) {
                     Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(Space.small))
                     Text("Сохранить бэкап в файл (JSON)")
                 }
             }
@@ -1711,14 +1726,14 @@ private fun BackupRestoreView(
         // Карточка: Восстановление из JSON
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = Corners.card,
             colors = CardDefaults.cardColors(containerColor = SurfaceDark)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(Space.page),
+                verticalArrangement = Arrangement.spacedBy(Space.inset)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -1727,13 +1742,13 @@ private fun BackupRestoreView(
                         tint = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(24.dp)
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text("Восстановление из JSON", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Spacer(modifier = Modifier.width(Space.inset))
+                    Text("Восстановление из JSON", fontWeight = FontWeight.Bold, fontSize = GymText.body)
                 }
 
                 Text(
                     text = "Импортирует данные и настройки из резервной копии. Текущие локальные данные на устройстве будут заменены.",
-                    fontSize = 13.sp,
+                    fontSize = GymText.label,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
@@ -1742,10 +1757,10 @@ private fun BackupRestoreView(
                         importLauncher.launch(arrayOf("application/json", "text/*"))
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = Corners.control
                 ) {
                     Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(Space.small))
                     Text("Выбрать JSON-файл")
                 }
             }

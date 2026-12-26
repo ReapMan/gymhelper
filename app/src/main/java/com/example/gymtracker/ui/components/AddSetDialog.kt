@@ -1,4 +1,13 @@
 package com.example.gymtracker.ui.components
+import com.example.gymtracker.ui.theme.GymText
+import com.example.gymtracker.ui.theme.Corners
+import com.example.gymtracker.ui.theme.Space
+import com.example.gymtracker.plan.*
+import com.example.gymtracker.ui.plans.*
+import androidx.compose.runtime.collectAsState
+import org.json.JSONObject
+import org.json.JSONArray
+import com.example.gymtracker.ui.theme.GymSize
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -76,15 +85,19 @@ fun AddSetDialog(
     availableFeelings: List<String> = emptyList(),
     availableTags: List<String> = emptyList(),
     quickWeightSteps: List<Float> = listOf(-5f, -2.5f, -0.5f, 0.5f, 2.5f, 5f),
+    liveVm: com.example.gymtracker.ui.GymViewModel? = null,
     onDismiss: () -> Unit,
     onConfirm: (weight: Float, reps: Int, tags: List<String>, intensity: String, notes: String, variationId: Long?) -> Unit
 ) {
     val strings = LocalAppStrings.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    var weight by remember { mutableFloatStateOf(if (initialWeight > 0) initialWeight else 60f) }
-    var reps by remember { mutableIntStateOf(if (initialReps > 0) initialReps else 10) }
-    var selectedVariationId by remember { mutableStateOf<Long?>(initialVariationId) }
+    val draft = remember { liveVm?.recording?.value?.takeIf { it.isNotBlank() }?.let { JSONObject(it) } }
+    var drops by remember { mutableStateOf(draft?.objects("drops").orEmpty()) }
+    val busy = liveVm?.planBusy?.collectAsState()?.value == true
+    var weight by remember { mutableFloatStateOf(draft?.optString("weight")?.toFloatOrNull() ?: initialWeight.coerceAtLeast(0f)) }
+    var reps by remember { mutableIntStateOf(draft?.optInt("reps", initialReps) ?: initialReps) }
+    var selectedVariationId by remember { mutableStateOf<Long?>(if (draft?.has("variation")==true) draft.optLong("variation").takeIf { it>0 } else initialVariationId) }
 
     var isEditingWeight by remember { mutableStateOf(false) }
     var directWeightText by remember { mutableStateOf("") }
@@ -95,7 +108,7 @@ fun AddSetDialog(
     val defaultTagList = remember(availableTags, strings) {
         if (availableTags.isNotEmpty()) availableTags else listOf(strings.tagDrop, strings.tagFailure, strings.tagWarmup, strings.tagEasy)
     }
-    val selectedTags = remember { mutableStateListOf<String>() }
+    val selectedTags = remember { mutableStateListOf<String>().apply { draft?.optJSONArray("tags")?.let { a -> repeat(a.length()) { add(a.getString(it)) } } } }
 
     val defaultFeelingList = remember(availableFeelings, strings) {
         if (availableFeelings.isNotEmpty()) availableFeelings else listOf(
@@ -105,9 +118,27 @@ fun AddSetDialog(
             strings.setTypeFailure
         )
     }
-    var selectedIntensity by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("") }
+    var selectedIntensity by remember { mutableStateOf(draft?.optString("intensity").orEmpty()) }
+    var notes by remember { mutableStateOf(draft?.optString("notes").orEmpty()) }
     var showNotesInput by remember { mutableStateOf(false) }
+
+    fun persistEntry() {
+        if (draft == null || liveVm == null || liveVm.planBusy.value) return
+        val current = liveVm.recording.value
+        if (current.isBlank() || JSONObject(current).optString("key") != draft.optString("key")) return
+        liveVm.saveDraft(draft.put("weight",if(isEditingWeight) directWeightText.replace(',','.').toFloatOrNull()?.takeIf{it.isFinite()} ?: weight else weight)
+            .put("reps",if(isEditingReps) directRepsText.toIntOrNull()?.takeIf{it>0} ?: reps else reps)
+            .put("tags",JSONArray(selectedTags.toList())).put("intensity",selectedIntensity).put("notes",notes)
+            .put("variation",selectedVariationId ?: 0L).put("drops",JSONArray(drops)))
+    }
+    if (draft != null) {
+        androidx.compose.runtime.LaunchedEffect(draft) {
+            androidx.compose.runtime.snapshotFlow {
+                listOf(weight,reps,isEditingWeight,directWeightText,isEditingReps,directRepsText,selectedTags.toList(),
+                    selectedIntensity,notes,selectedVariationId,drops)
+            }.collect { persistEntry() }
+        }
+    }
 
     fun applyDirectWeight() {
         directWeightText.replace(',', '.').toFloatOrNull()?.let {
@@ -133,7 +164,7 @@ fun AddSetDialog(
                 .navigationBarsPadding()
                 .imePadding()
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 16.dp)
+                .padding(bottom = Space.page)
         ) {
             Text(
                 text = strings.recordSetTitle,
@@ -142,7 +173,7 @@ fun AddSetDialog(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(Space.inset))
 
             // unslop-anything-ignore unvirtualized-list
             Column(
@@ -150,8 +181,9 @@ fun AddSetDialog(
                     .fillMaxWidth()
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(Space.page)
             ) {
+                if (liveVm != null) RestLine(liveVm)
                 // ВЕС
                 Column {
                     Text(
@@ -159,12 +191,12 @@ fun AddSetDialog(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(Space.tight))
                     if (isEditingWeight) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Space.small)
                         ) {
                             OutlinedTextField(
                                 value = directWeightText,
@@ -180,7 +212,7 @@ fun AddSetDialog(
                             )
                             IconButton(
                                 onClick = { applyDirectWeight() },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(GymSize.touch)
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = strings.saveBtn, tint = MaterialTheme.colorScheme.primary)
                             }
@@ -195,7 +227,7 @@ fun AddSetDialog(
                                 onClick = {
                                     weight = (((weight - 1.0f) * 10).roundToInt() / 10f).coerceAtLeast(0f)
                                 },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(GymSize.touch)
                             ) {
                                 Icon(Icons.Default.Remove, "-1 ${strings.kgUnit}")
                             }
@@ -205,13 +237,13 @@ fun AddSetDialog(
                                     directWeightText = "${if (weight % 1 == 0f) weight.toInt() else weight}"
                                     isEditingWeight = true
                                 },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = Corners.control,
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                modifier = Modifier.heightIn(min = 48.dp)
+                                modifier = Modifier.heightIn(min = GymSize.touch)
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
-                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = Space.inset)
                                 ) {
                                     Text(
                                         text = "${if (weight % 1 == 0f) weight.toInt() else weight} ${strings.kgUnit}",
@@ -225,54 +257,16 @@ fun AddSetDialog(
                                 onClick = {
                                     weight = (((weight + 1.0f) * 10).roundToInt() / 10f)
                                 },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(GymSize.touch)
                             ) {
                                 Icon(Icons.Default.Add, "+1 ${strings.kgUnit}")
                             }
                         }
                     }
 
-                    // Быстрые шаги веса
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        quickWeightSteps.forEach { step ->
-                            val formatted = if (step % 1f == 0f) step.toInt().toString() else "%.1f".format(java.util.Locale.US, step)
-                            val label = if (step > 0) "+$formatted" else formatted
-                            val isPlus = step > 0
-                            Surface(
-                                onClick = {
-                                    isEditingWeight = false
-                                    weight = (((weight + step) * 10).roundToInt() / 10f).coerceAtLeast(0f)
-                                },
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (isPlus) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-                                else MaterialTheme.colorScheme.surfaceVariant,
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isPlus) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier.padding(horizontal = 2.dp, vertical = 10.dp)
-                                ) {
-                                    Text(
-                                        text = label,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isPlus) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-                        }
+                    WeightSteps(quickWeightSteps) { step ->
+                        isEditingWeight = false
+                        weight = (((weight + step) * 10).roundToInt() / 10f).coerceAtLeast(0f)
                     }
                 }
 
@@ -283,12 +277,12 @@ fun AddSetDialog(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(Space.tight))
                     if (isEditingReps) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Space.small)
                         ) {
                             OutlinedTextField(
                                 value = directRepsText,
@@ -304,7 +298,7 @@ fun AddSetDialog(
                             )
                             IconButton(
                                 onClick = { applyDirectReps() },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(GymSize.touch)
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = strings.saveBtn, tint = MaterialTheme.colorScheme.primary)
                             }
@@ -317,7 +311,7 @@ fun AddSetDialog(
                         ) {
                             FilledTonalIconButton(
                                 onClick = { if (reps > 1) reps -= 1 },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(GymSize.touch)
                             ) {
                                 Icon(Icons.Default.Remove, "-1 ${strings.repsUnit}")
                             }
@@ -327,13 +321,13 @@ fun AddSetDialog(
                                     directRepsText = "$reps"
                                     isEditingReps = true
                                 },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = Corners.control,
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                modifier = Modifier.heightIn(min = 48.dp)
+                                modifier = Modifier.heightIn(min = GymSize.touch)
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
-                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = Space.inset)
                                 ) {
                                     Text(
                                         text = "$reps ${strings.repsUnit}",
@@ -345,7 +339,7 @@ fun AddSetDialog(
 
                             FilledTonalIconButton(
                                 onClick = { reps += 1 },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(GymSize.touch)
                             ) {
                                 Icon(Icons.Default.Add, "+1 ${strings.repsUnit}")
                             }
@@ -353,6 +347,7 @@ fun AddSetDialog(
                     }
                 }
 
+                if (liveVm != null) DropFields(drops) { drops=it }
                 // ВАРИАЦИИ / ХВАТ
                 if (variations.isNotEmpty()) {
                     Column {
@@ -361,23 +356,23 @@ fun AddSetDialog(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(Space.tight))
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Space.tight),
+                            verticalArrangement = Arrangement.spacedBy(Space.tight)
                         ) {
                             FilterChip(
                                 selected = selectedVariationId == null,
                                 onClick = { selectedVariationId = null },
                                 label = { Text(strings.standardVariation) },
-                                shape = RoundedCornerShape(8.dp)
+                                shape = Corners.chip
                             )
                             variations.forEach { v ->
                                 FilterChip(
                                     selected = selectedVariationId == v.id,
                                     onClick = { selectedVariationId = v.id },
                                     label = { Text(v.name) },
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = Corners.chip
                                 )
                             }
                         }
@@ -392,10 +387,10 @@ fun AddSetDialog(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(Space.tight))
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Space.tight),
+                            verticalArrangement = Arrangement.spacedBy(Space.tight)
                         ) {
                             defaultFeelingList.forEach { opt ->
                                 FilterChip(
@@ -404,7 +399,7 @@ fun AddSetDialog(
                                         selectedIntensity = if (selectedIntensity == opt) "" else opt
                                     },
                                     label = { Text(opt) },
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = Corners.chip
                                 )
                             }
                         }
@@ -417,10 +412,10 @@ fun AddSetDialog(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(Space.tight))
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Space.tight),
+                            verticalArrangement = Arrangement.spacedBy(Space.tight)
                         ) {
                             defaultTagList.forEach { tag ->
                                 val isSelected = selectedTags.contains(tag)
@@ -430,7 +425,7 @@ fun AddSetDialog(
                                         if (isSelected) selectedTags.remove(tag) else selectedTags.add(tag)
                                     },
                                     label = { Text(tag) },
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = Corners.chip,
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = when {
                                             tag.contains("Отказ") || tag.contains("Відмова") || tag.contains("ჩავარდნა") -> FailureTagColor.copy(alpha = 0.3f)
@@ -451,8 +446,8 @@ fun AddSetDialog(
                         modifier = Modifier.align(Alignment.Start)
                     ) {
                         Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(strings.addSetNote, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(modifier = Modifier.width(Space.tight))
+                        Text(strings.addSetNote, fontSize = GymText.label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } else {
                     OutlinedTextField(
@@ -465,7 +460,7 @@ fun AddSetDialog(
                                     notes = ""
                                     showNotesInput = false
                                 },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(GymSize.touch)
                             ) {
                                 Icon(Icons.Default.Close, contentDescription = strings.clearNote, modifier = Modifier.size(18.dp))
                             }
@@ -476,31 +471,33 @@ fun AddSetDialog(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(Space.page))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(Space.inset)
             ) {
                 OutlinedButton(
                     onClick = onDismiss,
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(12.dp)
+                        .heightIn(min = GymSize.touch),
+                    shape = Corners.control
                 ) {
                     Text(strings.cancelBtn)
                 }
                 Button(
+                    enabled = !busy && drops.all { it.validEntry() },
                     onClick = {
                         if (isEditingWeight) applyDirectWeight()
                         if (isEditingReps) applyDirectReps()
+                        persistEntry()
                         onConfirm(weight, reps, selectedTags.toList(), selectedIntensity, notes.trim(), selectedVariationId)
                     },
                     modifier = Modifier
                         .weight(1.5f)
-                        .heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(12.dp)
+                        .heightIn(min = GymSize.touch),
+                    shape = Corners.control
                 ) {
                     Text(strings.saveBtn, fontWeight = FontWeight.Bold)
                 }

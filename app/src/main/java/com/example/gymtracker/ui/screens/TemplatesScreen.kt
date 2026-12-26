@@ -1,4 +1,7 @@
 package com.example.gymtracker.ui.screens
+import com.example.gymtracker.ui.theme.GymText
+import com.example.gymtracker.ui.theme.Corners
+import com.example.gymtracker.ui.theme.Space
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -121,31 +124,32 @@ fun TemplatesScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            Box(Modifier.padding(horizontal = Space.page)) { com.example.gymtracker.ui.plans.ImportAction(viewModel,true) }
             // ВЕРХНЯЯ СТРОКА: ПАПКИ
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = Space.page, vertical = Space.tight),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "Папки:",
-                    fontSize = 14.sp,
+                    fontSize = GymText.label,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 TextButton(onClick = { showCreateFolderDialog = true }) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(strings.newFolderBtn, fontSize = 13.sp)
+                    Spacer(modifier = Modifier.width(Space.tight))
+                    Text(strings.newFolderBtn, fontSize = GymText.label)
                 }
             }
 
             // ПАПКИ-ВКЛАДКИ (С возможностью редактировать и удалять!)
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(horizontal = Space.page),
+                horizontalArrangement = Arrangement.spacedBy(Space.small)
             ) {
                 items(folders) { f ->
                     val isSel = selectedFolderId == f.id
@@ -167,7 +171,7 @@ fun TemplatesScreen(
                                             .clickable { folderToEdit = f }
                                     )
                                     if (folders.size > 1) {
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Spacer(modifier = Modifier.width(Space.tight))
                                         Icon(
                                             Icons.Default.Close,
                                             contentDescription = "Удалить папку",
@@ -187,14 +191,14 @@ fun TemplatesScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(Space.inset))
 
             // СПИСОК ТРЕНИРОВОК ВНУТРИ ВЫБРАННОЙ ПАПКИ
             if (currentTemplates.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(24.dp),
+                        .padding(Space.section),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -203,7 +207,7 @@ fun TemplatesScreen(
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(Space.tight))
                         Text(
                             text = "Нажми кнопку «+» снизу, чтобы добавить тренировочный день в папку «${currentFolder?.name ?: ""}».",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -213,8 +217,8 @@ fun TemplatesScreen(
                 }
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 80.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(start = Space.page, end = Space.page, bottom = 80.dp),
+                    verticalArrangement = Arrangement.spacedBy(Space.inset)
                 ) {
                     items(currentTemplates, key = { it.id }) { template ->
                         TemplateCard(
@@ -239,7 +243,7 @@ fun TemplatesScreen(
                 onDismissRequest = { showCreateFolderDialog = false },
                 title = { Text("Новая папка") },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.inset)) {
                         OutlinedTextField(
                             value = fName,
                             onValueChange = { fName = it },
@@ -280,7 +284,7 @@ fun TemplatesScreen(
                 onDismissRequest = { folderToEdit = null },
                 title = { Text("Переименовать папку", fontWeight = FontWeight.Bold) },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.inset), modifier = Modifier.fillMaxWidth()) {
                         OutlinedTextField(
                             value = fName,
                             onValueChange = { fName = it },
@@ -321,7 +325,7 @@ fun TemplatesScreen(
                 onDismissRequest = { templateToRename = null },
                 title = { Text("Переименовать план", fontWeight = FontWeight.Bold) },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.inset), modifier = Modifier.fillMaxWidth()) {
                         OutlinedTextField(
                             value = tName,
                             onValueChange = { tName = it },
@@ -410,7 +414,7 @@ fun TemplatesScreen(
                     Text("Новая тренировка в «${currentFolder?.name ?: "папку"}»", fontWeight = FontWeight.Bold)
                 },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.inset), modifier = Modifier.fillMaxWidth()) {
                         OutlinedTextField(
                             value = pName,
                             onValueChange = { pName = it },
@@ -476,10 +480,10 @@ private fun TemplateCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = Corners.card,
         colors = CardDefaults.cardColors(containerColor = SurfaceDark)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(Space.page)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -520,7 +524,7 @@ private fun TemplateCard(
             }
 
             if (template.description.isNotBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(Space.tight))
                 Text(
                     text = template.description,
                     style = MaterialTheme.typography.bodyMedium,
@@ -528,15 +532,15 @@ private fun TemplateCard(
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(Space.page))
 
             Button(
                 onClick = onStart,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp)
+                shape = Corners.control
             ) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null)
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(Space.tight))
                 Text(strings.startThisWorkout, fontWeight = FontWeight.Bold)
             }
         }
@@ -577,7 +581,7 @@ private fun TemplateExerciseManagerModal(
             onDismissRequest = { showRenameDialogInModal = false },
             title = { Text("Переименовать план", fontWeight = FontWeight.Bold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.inset), modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
                         value = tName,
                         onValueChange = { tName = it },
@@ -621,7 +625,7 @@ private fun TemplateExerciseManagerModal(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(currentTemplateName, fontWeight = FontWeight.Black)
-                    Text("План упражнений", fontSize = 13.sp, color = SecondaryAccent)
+                    Text("План упражнений", fontSize = GymText.label, color = SecondaryAccent)
                 }
                 IconButton(onClick = { showRenameDialogInModal = true }) {
                     Icon(
@@ -637,22 +641,22 @@ private fun TemplateExerciseManagerModal(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(400.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(Space.inset)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Упражнения (${items.size}):", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Упражнения (${items.size}):", fontWeight = FontWeight.Bold, fontSize = GymText.label)
                     Button(
                         onClick = { showAddExerciseFromBase = true },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        contentPadding = PaddingValues(horizontal = Space.inset, vertical = Space.tight),
                         modifier = Modifier.height(34.dp)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Из базы", fontSize = 12.sp)
+                        Spacer(modifier = Modifier.width(Space.tight))
+                        Text("Из базы", fontSize = GymText.caption)
                     }
                 }
 
@@ -673,7 +677,7 @@ private fun TemplateExerciseManagerModal(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                        .padding(horizontal = Space.inset, vertical = Space.tight),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -687,8 +691,8 @@ private fun TemplateExerciseManagerModal(
                                             tint = PrimaryNeon,
                                             modifier = Modifier.size(18.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(ex?.name ?: "Упражнение", fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                                        Spacer(modifier = Modifier.width(Space.small))
+                                        Text(ex?.name ?: "Упражнение", fontWeight = FontWeight.Medium, fontSize = GymText.label)
                                     }
 
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -724,7 +728,7 @@ private fun TemplateExerciseManagerModal(
                                             )
                                         }
 
-                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Spacer(modifier = Modifier.width(Space.tight))
 
                                         IconButton(
                                             onClick = { exerciseToDeleteFromPlan = ex },

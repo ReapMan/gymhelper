@@ -1,4 +1,8 @@
 package com.example.gymtracker.ui.screens
+import com.example.gymtracker.ui.theme.GymText
+import com.example.gymtracker.ui.theme.Corners
+import com.example.gymtracker.ui.theme.Space
+import com.example.gymtracker.ui.theme.GymSize
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -122,7 +126,8 @@ fun ExerciseFocusView(
         currentIndex != -1 && currentIndex < workoutPlan.size - 1
     }
 
-    var showAddSetDialog by remember { mutableStateOf(false) }
+    val draft by viewModel.recording.collectAsState()
+    val showAddSetDialog = draft.isNotBlank() && org.json.JSONObject(draft).optLong("exercise")==exercise.id
     var showAddVariationDialog by remember { mutableStateOf(false) }
     var showEditNotesDialog by remember { mutableStateOf(false) }
     var showPyramidHistoryDialog by remember { mutableStateOf(false) }
@@ -133,11 +138,13 @@ fun ExerciseFocusView(
         viewModel.exitExerciseFocus()
     }
 
-    Box(modifier = modifier.fillMaxSize().background(BackgroundDark)) {
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp <
+        GymSize.actionRow.value * androidx.compose.ui.platform.LocalDensity.current.fontScale
+    Column(modifier = modifier.fillMaxSize().background(BackgroundDark)) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxWidth().weight(1f),
             contentPadding = PaddingValues(
-                bottom = 120.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                bottom = Space.page,
                 top = 8.dp
             )
         ) {
@@ -146,15 +153,15 @@ fun ExerciseFocusView(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                        .padding(horizontal = Space.page, vertical = Space.tight),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
                         onClick = { viewModel.exitExerciseFocus() },
                         modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .size(GymSize.touch)
+                            .clip(Corners.control)
                             .background(SurfaceDark)
                     ) {
                         Icon(
@@ -166,7 +173,7 @@ fun ExerciseFocusView(
 
                     ExerciseElapsedBadge(viewModel = viewModel)
 
-                    Spacer(modifier = Modifier.size(48.dp))
+                    Spacer(modifier = Modifier.size(GymSize.touch))
                 }
             }
 
@@ -175,14 +182,14 @@ fun ExerciseFocusView(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    shape = RoundedCornerShape(16.dp),
+                        .padding(horizontal = Space.page, vertical = Space.tight),
+                    shape = Corners.card,
                     colors = CardDefaults.cardColors(containerColor = SurfaceDark)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp)
+                            .padding(Space.page)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -207,7 +214,7 @@ fun ExerciseFocusView(
                                         )
                                     }
                                 }
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(Space.inset))
                                 Text(
                                     text = exercise.name,
                                     style = MaterialTheme.typography.titleLarge,
@@ -219,7 +226,7 @@ fun ExerciseFocusView(
                             }
                             IconButton(
                                 onClick = { showEditNotesDialog = true },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(GymSize.touch)
                             ) {
                                 Icon(
                                     Icons.Default.Edit,
@@ -231,10 +238,10 @@ fun ExerciseFocusView(
 
                         // Заметка к упражнению
                         if (exercise.notes.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(Space.tight))
                             Row(
                                 verticalAlignment = Alignment.Top,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(Space.tight)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.EditNote,
@@ -251,16 +258,16 @@ fun ExerciseFocusView(
                         }
 
                         // Фишки (вариации хвата/техники)
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(Space.inset))
                         Text(
                             text = strings.variationsTitle,
-                            fontSize = 12.sp,
+                            fontSize = GymText.caption,
                             fontWeight = FontWeight.Bold,
                             color = SecondaryAccent
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(Space.tight))
                         LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(Space.tight),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             item {
@@ -286,7 +293,7 @@ fun ExerciseFocusView(
                             item {
                                 IconButton(
                                     onClick = { showAddVariationDialog = true },
-                                    modifier = Modifier.size(48.dp)
+                                    modifier = Modifier.size(GymSize.touch)
                                 ) {
                                     Icon(Icons.Default.Add, contentDescription = strings.addVariationBtn)
                                 }
@@ -294,7 +301,7 @@ fun ExerciseFocusView(
                         }
 
                         // Подсказка прошлого подхода + кнопка истории
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(Space.inset))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -304,14 +311,14 @@ fun ExerciseFocusView(
                                 Surface(
                                     onClick = { showPyramidHistoryDialog = true },
                                     color = PrimaryContainerDark.copy(alpha = 0.5f),
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = Corners.chip,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .heightIn(min = 40.dp)
+                                        .heightIn(min = GymSize.touch)
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                                        modifier = Modifier.padding(horizontal = Space.inset, vertical = Space.small)
                                     ) {
                                         Icon(
                                             Icons.Default.Info,
@@ -319,12 +326,12 @@ fun ExerciseFocusView(
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(16.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Spacer(modifier = Modifier.width(Space.tight))
                                         val varSuffix = selectedVariation?.let { " (${it.name})" } ?: ""
                                         val weightText = if (lastSetHint!!.weightKg % 1 == 0f) lastSetHint!!.weightKg.toInt() else lastSetHint!!.weightKg
                                         Text(
                                             text = "${strings.prevWorkoutHistory}$varSuffix $weightText ${strings.kgUnit} × ${lastSetHint!!.reps}",
-                                            fontSize = 12.sp,
+                                            fontSize = GymText.caption,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary,
                                             maxLines = 1,
@@ -332,7 +339,7 @@ fun ExerciseFocusView(
                                         )
                                     }
                                 }
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(Space.small))
                             } else {
                                 Spacer(modifier = Modifier.weight(1f))
                             }
@@ -340,13 +347,13 @@ fun ExerciseFocusView(
                             // Кнопка истории прошлых тренировок
                             Button(
                                 onClick = { showPyramidHistoryDialog = true },
-                                shape = RoundedCornerShape(8.dp),
+                                shape = Corners.chip,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = SurfaceVariantDark,
                                     contentColor = MaterialTheme.colorScheme.onSurface
                                 ),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                modifier = Modifier.heightIn(min = 40.dp)
+                                contentPadding = PaddingValues(horizontal = Space.inset, vertical = Space.small),
+                                modifier = Modifier.heightIn(min = GymSize.touch)
                             ) {
                                 Icon(
                                     Icons.Default.History,
@@ -354,10 +361,10 @@ fun ExerciseFocusView(
                                     modifier = Modifier.size(16.dp),
                                     tint = SecondaryAccent
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(Space.tight))
                                 Text(
                                     text = strings.historyTitle,
-                                    fontSize = 12.sp,
+                                    fontSize = GymText.caption,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -371,7 +378,7 @@ fun ExerciseFocusView(
                 RestTimerCard(
                     viewModel = viewModel,
                     isPerformingSet = isPerformingSet,
-                    setNumber = exerciseSets.size + 1,
+                    setNumber = (exerciseSets.maxOfOrNull { it.setNumber } ?: 0) + 1,
                     restTimerMode = restTimerMode,
                     targetRestSeconds = targetRestSeconds
                 )
@@ -384,7 +391,7 @@ fun ExerciseFocusView(
                         text = "${strings.recordedSets} (${exerciseSets.size}):",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = Space.page, vertical = Space.tight)
                     )
                 }
 
@@ -395,7 +402,7 @@ fun ExerciseFocusView(
                         variationName = varName,
                         onDelete = { setToDelete = set },
                         onEdit = { setToEdit = set },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = Space.page, vertical = 3.dp)
                     )
                 }
             } else {
@@ -403,7 +410,7 @@ fun ExerciseFocusView(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(24.dp),
+                            .padding(Space.section),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -420,7 +427,6 @@ fun ExerciseFocusView(
         // ВАЖНО: navigationBarsPadding() поднимает бар над системными кнопками Asus ROG
         Surface(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding(),
             color = SurfaceDark,
@@ -429,22 +435,22 @@ fun ExerciseFocusView(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = Space.page, vertical = Space.inset)
             ) {
                 if (isPerformingSet) {
                     Button(
-                        onClick = { showAddSetDialog = true },
+                        onClick = { viewModel.beginFreeEntry(exercise) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 54.dp),
-                        shape = RoundedCornerShape(14.dp),
+                            .heightIn(min = GymSize.primary),
+                        shape = Corners.card,
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         Icon(Icons.Default.Stop, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(Space.small))
                         Text(
                             strings.finishSet,
-                            fontSize = 16.sp,
+                            fontSize = GymText.body,
                             fontWeight = FontWeight.Black,
                             color = MaterialTheme.colorScheme.onPrimary
                         )
@@ -452,36 +458,43 @@ fun ExerciseFocusView(
                 } else {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Space.small)
                     ) {
                         Button(
                             onClick = { viewModel.startSet() },
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 54.dp),
-                            shape = RoundedCornerShape(14.dp),
+                                .heightIn(min = GymSize.primary),
+                            shape = Corners.card,
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
                             Icon(Icons.Default.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(Space.tight))
                             Text(
                                 strings.startSet,
-                                fontSize = 16.sp,
+                                fontSize = GymText.body,
                                 fontWeight = FontWeight.Black,
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
                         }
 
-                        OutlinedButton(
+                        if (compact) {
+                            androidx.compose.material3.OutlinedIconButton(
+                                onClick = { viewModel.goToNextExercise() },
+                                modifier = Modifier.size(GymSize.primary), shape = Corners.card
+                            ) {
+                                Icon(Icons.Default.SkipNext, if (hasNextExercise) strings.nextExercise else strings.toRoadmap)
+                            }
+                        } else OutlinedButton(
                             onClick = { viewModel.goToNextExercise() },
-                            modifier = Modifier.heightIn(min = 54.dp),
-                            shape = RoundedCornerShape(14.dp)
+                            modifier = Modifier.heightIn(min = GymSize.primary),
+                            shape = Corners.card
                         ) {
                             Icon(Icons.Default.SkipNext, contentDescription = null)
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(Space.tight))
                             Text(
                                 text = if (hasNextExercise) strings.nextExercise else strings.toRoadmap,
-                                fontSize = 13.sp
+                                fontSize = GymText.label
                             )
                         }
                     }
@@ -504,10 +517,10 @@ fun ExerciseFocusView(
                 availableFeelings = availableFeelings,
                 availableTags = availableTags,
                 quickWeightSteps = quickWeightStepsVariant.steps,
-                onDismiss = { showAddSetDialog = false },
+                liveVm = viewModel,
+                onDismiss = { viewModel.cancelEntry() },
                 onConfirm = { w, r, tags, intensity, notes, varId ->
-                    viewModel.recordSetAndStartRest(w, r, tags, intensity, notes, varId)
-                    showAddSetDialog = false
+                    viewModel.recordFreeSet(w, r, tags, intensity, notes, varId)
                 }
             )
         }
@@ -626,7 +639,7 @@ fun ExerciseFocusView(
                             ) {
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    verticalArrangement = Arrangement.spacedBy(Space.inset)
                                 ) {
                                     CircularProgressIndicator(modifier = Modifier.size(28.dp))
                                     Text(
@@ -641,7 +654,7 @@ fun ExerciseFocusView(
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                verticalArrangement = Arrangement.spacedBy(Space.inset)
                             ) {
                                 Text(
                                     text = strings.historyLoadError,
@@ -661,7 +674,7 @@ fun ExerciseFocusView(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(300.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(Space.small)
                             ) {
                                 items(historyDays, key = { it.timestamp }) { day ->
                                     val dateStr = dateFormatter.format(Date(day.timestamp))
@@ -669,13 +682,13 @@ fun ExerciseFocusView(
                                         modifier = Modifier.fillMaxWidth(),
                                         colors = CardDefaults.cardColors(containerColor = SurfaceVariantDark)
                                     ) {
-                                        Column(modifier = Modifier.padding(10.dp)) {
+                                        Column(modifier = Modifier.padding(Space.inset)) {
                                             Text(dateStr, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Spacer(modifier = Modifier.height(Space.tight))
                                             day.sets.forEach { s ->
                                                 Text(
                                                     text = "${strings.setLabel} ${s.setNumber}: ${if (s.weightKg % 1 == 0f) s.weightKg.toInt() else s.weightKg} ${strings.kgUnit} × ${s.reps} ${strings.repsUnit}",
-                                                    fontSize = 13.sp
+                                                    fontSize = GymText.label
                                                 )
                                             }
                                         }
@@ -725,13 +738,13 @@ fun ExerciseFocusView(
 private fun ExerciseElapsedBadge(viewModel: GymViewModel) {
     val currentExerciseSeconds by viewModel.currentExerciseSeconds.collectAsState()
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = Corners.control,
         color = SurfaceDark
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+            horizontalArrangement = Arrangement.spacedBy(Space.tight),
+            modifier = Modifier.padding(horizontal = Space.inset, vertical = Space.tight)
         ) {
             Icon(
                 imageVector = Icons.Default.Timer,
@@ -763,8 +776,8 @@ private fun RestTimerCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(16.dp),
+            .padding(horizontal = Space.page, vertical = Space.tight),
+        shape = Corners.card,
         colors = CardDefaults.cardColors(
             containerColor = if (isPerformingSet) {
                 PrimaryContainerDark
@@ -776,13 +789,13 @@ private fun RestTimerCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(Space.page),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (isPerformingSet) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Space.tight)
                 ) {
                     Icon(
                         imageVector = Icons.Default.FitnessCenter,
@@ -794,11 +807,11 @@ private fun RestTimerCard(
                         text = "${strings.setLabel} #$setNumber",
                         fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.primary,
-                        fontSize = 18.sp,
+                        fontSize = GymText.heading,
                         letterSpacing = 1.sp
                     )
                 }
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(Space.tight))
                 Text(
                     text = strings.setInProgress,
                     style = MaterialTheme.typography.bodySmall,
@@ -819,22 +832,22 @@ private fun RestTimerCard(
                             tint = if (isOver) MaterialTheme.colorScheme.primary else TagColor,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(Space.tight))
                         Text(
                             text = if (isOver) strings.restFinished else strings.restTimer,
                             style = MaterialTheme.typography.labelMedium,
                             color = if (isOver) MaterialTheme.colorScheme.primary else TagColor,
                             fontWeight = FontWeight.Bold
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(Space.tight))
                         Text(
                             text = "(${strings.restPlanFormat.format(formatExerciseSeconds(targetRestSeconds))})",
-                            fontSize = 11.sp,
+                            fontSize = GymText.caption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(Space.tight))
 
                     Text(
                         text = if (isOver) "+${formatExerciseSeconds(kotlin.math.abs(remaining))}" else formatExerciseSeconds(remaining),
@@ -843,24 +856,24 @@ private fun RestTimerCard(
                         color = if (isOver) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(Space.small))
 
                     // Быстрые кнопки управления временем отдыха на лету
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Space.small),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
                             onClick = { viewModel.adjustTargetRestSeconds(-30L) },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = Corners.chip,
                             color = MaterialTheme.colorScheme.surfaceVariant,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-                            modifier = Modifier.heightIn(min = 40.dp)
+                            modifier = Modifier.heightIn(min = GymSize.touch)
                         ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = Space.inset, vertical = Space.small)) {
                                 Text(
                                     text = strings.restMinus30s,
-                                    fontSize = 12.sp,
+                                    fontSize = GymText.caption,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -869,15 +882,15 @@ private fun RestTimerCard(
 
                         Surface(
                             onClick = { viewModel.adjustTargetRestSeconds(30L) },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = Corners.chip,
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                            modifier = Modifier.heightIn(min = 40.dp)
+                            modifier = Modifier.heightIn(min = GymSize.touch)
                         ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = Space.inset, vertical = Space.small)) {
                                 Text(
                                     text = strings.restPlus30s,
-                                    fontSize = 12.sp,
+                                    fontSize = GymText.caption,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -886,15 +899,15 @@ private fun RestTimerCard(
 
                         Surface(
                             onClick = { viewModel.adjustTargetRestSeconds(60L) },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = Corners.chip,
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
-                            modifier = Modifier.heightIn(min = 40.dp)
+                            modifier = Modifier.heightIn(min = GymSize.touch)
                         ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = Space.page, vertical = Space.small)) {
                                 Text(
                                     text = strings.restPlus1m,
-                                    fontSize = 12.sp,
+                                    fontSize = GymText.caption,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -903,7 +916,7 @@ private fun RestTimerCard(
 
                         IconButton(
                             onClick = { viewModel.resetRestTimer() },
-                            modifier = Modifier.size(48.dp)
+                            modifier = Modifier.size(GymSize.touch)
                         ) {
                             Icon(
                                 Icons.Default.Refresh,
@@ -920,10 +933,10 @@ private fun RestTimerCard(
                         color = TagColor,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(Space.tight))
                     Text(
                         text = formatExerciseSeconds(restSeconds),
-                        fontSize = 36.sp,
+                        fontSize = GymText.timer,
                         fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurface
                     )

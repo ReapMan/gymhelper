@@ -1,4 +1,8 @@
 package com.example.gymtracker.ui.screens
+import com.example.gymtracker.ui.theme.GymText
+import com.example.gymtracker.ui.theme.Corners
+import com.example.gymtracker.ui.theme.Space
+import com.example.gymtracker.ui.theme.GymSize
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -81,6 +85,10 @@ fun WorkoutRoadmapView(
 ) {
     val strings = LocalAppStrings.current
 
+    val openDraft by viewModel.recording.collectAsState()
+    val savingPlan by viewModel.planBusy.collectAsState()
+    val documents by viewModel.planRows.collectAsState()
+    val hasBlocks = remember(documents,session.id) { viewModel.document(session).getJSONArray("blocks").length() > 0 }
     val workoutPlan by viewModel.workoutPlan.collectAsState()
     val allExercises by viewModel.exercises.collectAsState()
     val muscleGroups by viewModel.muscleGroups.collectAsState()
@@ -125,7 +133,7 @@ fun WorkoutRoadmapView(
                         IconButton(
                             onClick = { viewModel.minimizeWorkout() },
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(GymSize.touch)
                                 .clip(CircleShape)
                                 .background(SurfaceVariantDark)
                         ) {
@@ -135,15 +143,15 @@ fun WorkoutRoadmapView(
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(Space.inset))
 
                         // Название тренировки + возможность быстро переименовать
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(Corners.chip)
                                 .clickable { showRenameDialog = true }
-                                .padding(vertical = 4.dp, horizontal = 4.dp)
+                                .padding(vertical = Space.tight, horizontal = Space.tight)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
@@ -155,7 +163,7 @@ fun WorkoutRoadmapView(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(Space.tight))
                                 Icon(
                                     Icons.Default.Edit,
                                     contentDescription = strings.renameWorkout,
@@ -163,18 +171,18 @@ fun WorkoutRoadmapView(
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Spacer(modifier = Modifier.height(Space.fine))
                             WorkoutDurationText(viewModel = viewModel)
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(Space.small))
 
                     // Кнопка "+" для добавления упражнения
                     IconButton(
                         onClick = { showAddExerciseDialog = true },
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(GymSize.touch)
                             .clip(CircleShape)
                             .background(SurfaceVariantDark)
                     ) {
@@ -186,21 +194,22 @@ fun WorkoutRoadmapView(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(Space.page))
             }
 
+            item { com.example.gymtracker.ui.plans.PlanRoadmap(viewModel,session) }
             // ПУСТОЙ ПЛАН
-            if (workoutPlan.isEmpty()) {
+            if (workoutPlan.isEmpty() && !hasBlocks) {
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = Corners.card,
                         colors = CardDefaults.cardColors(containerColor = SurfaceDark)
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(24.dp),
+                                .padding(Space.section),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
@@ -210,7 +219,7 @@ fun WorkoutRoadmapView(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(Space.small))
                             Text(
                                 text = strings.workoutPlanEmptyDesc,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -220,11 +229,11 @@ fun WorkoutRoadmapView(
                             Button(
                                 onClick = { showAddExerciseDialog = true },
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.heightIn(min = 48.dp)
+                                shape = Corners.control,
+                                modifier = Modifier.heightIn(min = GymSize.touch)
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null)
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(Space.tight))
                                 Text(
                                     strings.selectExercise,
                                     color = MaterialTheme.colorScheme.onPrimary,
@@ -254,7 +263,7 @@ fun WorkoutRoadmapView(
                         onReplace = { exerciseToReplace = exercise },
                         onDelete = { exerciseToDeleteFromPlan = exercise }
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(Space.inset))
                 }
             }
         }
@@ -271,19 +280,20 @@ fun WorkoutRoadmapView(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .padding(horizontal = Space.page, vertical = Space.inset)
             ) {
                 Button(
+                    enabled = openDraft.isBlank() && !savingPlan,
                     onClick = { showFinishDialog = true },
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 54.dp),
-                    shape = RoundedCornerShape(27.dp),
+                    shape = Corners.panel,
                     colors = ButtonDefaults.buttonColors(containerColor = SurfaceVariantDark)
                 ) {
                     Text(
                         strings.finishWorkout,
-                        fontSize = 17.sp,
+                        fontSize = GymText.heading,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -427,7 +437,7 @@ private fun FinishWorkoutDialog(
         onDismissRequest = onDismiss,
         title = { Text(strings.finishWorkoutDialogTitle, fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.small)) {
                 Text("${strings.totalDuration}: ${formatDuration(workoutSeconds)}")
                 Text(strings.finishWorkoutDialogMsg)
                 OutlinedTextField(
@@ -488,9 +498,9 @@ private fun RoadmapExerciseItem(
             .border(
                 width = if (isActive) 1.5.dp else 1.dp,
                 color = if (isActive) MaterialTheme.colorScheme.primary else BorderDark,
-                shape = RoundedCornerShape(14.dp)
+                shape = Corners.card
             ),
-        shape = RoundedCornerShape(14.dp),
+        shape = Corners.card,
         colors = CardDefaults.cardColors(
             containerColor = if (isActive) SurfaceVariantDark else SurfaceDark
         )
@@ -498,7 +508,7 @@ private fun RoadmapExerciseItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                .padding(start = Space.page, end = Space.tight, top = Space.inset, bottom = Space.inset),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -534,7 +544,7 @@ private fun RoadmapExerciseItem(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(Space.inset))
 
                 Column {
                     Text(
@@ -545,7 +555,7 @@ private fun RoadmapExerciseItem(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(Space.fine))
                     Text(
                         text = if (setsCount > 0) "${strings.recordedSets}: $setsCount" else strings.noSetsYet,
                         style = MaterialTheme.typography.bodySmall,
@@ -557,7 +567,7 @@ private fun RoadmapExerciseItem(
             Box {
                 IconButton(
                     onClick = { showMenu = true },
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(GymSize.touch)
                 ) {
                     Icon(
                         Icons.Default.MoreVert,

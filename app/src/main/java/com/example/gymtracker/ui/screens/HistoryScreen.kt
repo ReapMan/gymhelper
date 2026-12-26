@@ -1,4 +1,6 @@
 package com.example.gymtracker.ui.screens
+import com.example.gymtracker.ui.theme.Corners
+import com.example.gymtracker.ui.theme.Space
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -74,7 +76,7 @@ fun HistoryScreen(
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .padding(Space.section),
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -83,7 +85,7 @@ fun HistoryScreen(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(Space.small))
                 Text(
                     text = strings.noHistoryDesc,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -94,8 +96,8 @@ fun HistoryScreen(
     } else {
         LazyColumn(
             modifier = modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(Space.page),
+            verticalArrangement = Arrangement.spacedBy(Space.inset)
         ) {
             items(completedSessions, key = { it.id }) { session ->
                 HistorySessionCard(
@@ -136,10 +138,10 @@ private fun HistorySessionCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = Corners.card,
         colors = CardDefaults.cardColors(containerColor = SurfaceDark)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(Space.page)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -153,7 +155,7 @@ private fun HistorySessionCard(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(Space.tight))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.CalendarToday,
@@ -221,7 +223,7 @@ private fun HistorySessionCard(
             }
 
             if (session.notes.isNotBlank()) {
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(Space.tight))
                 Text(
                     text = "💬 \"${session.notes}\"",
                     style = MaterialTheme.typography.bodyMedium,
@@ -231,10 +233,11 @@ private fun HistorySessionCard(
             }
 
             AnimatedVisibility(visible = expanded) {
-                Column(modifier = Modifier.padding(top = 14.dp)) {
+                Column(modifier = Modifier.padding(top = Space.page)) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(Space.inset))
 
+                    com.example.gymtracker.ui.plans.PlanHistory(viewModel,session.id,sets)
                     if (sets.isEmpty()) {
                         Text(
                             text = "Подходов не записано",
@@ -251,7 +254,7 @@ private fun HistorySessionCard(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.padding(vertical = 4.dp)
+                                modifier = Modifier.padding(vertical = Space.tight)
                             )
 
                             exSets.forEach { set ->
@@ -259,7 +262,7 @@ private fun HistorySessionCard(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(vertical = 2.dp, horizontal = 4.dp),
+                                        .padding(vertical = Space.fine, horizontal = Space.tight),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -270,7 +273,7 @@ private fun HistorySessionCard(
                                             fontWeight = FontWeight.Medium
                                         )
                                         if (!varName.isNullOrBlank()) {
-                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Spacer(modifier = Modifier.width(Space.tight))
                                             Surface(
                                                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                                                 shape = RoundedCornerShape(4.dp)
@@ -286,7 +289,7 @@ private fun HistorySessionCard(
                                         }
                                     }
 
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
                                         if (set.intensityStatus.isNotBlank()) {
                                             Surface(
                                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
@@ -295,7 +298,7 @@ private fun HistorySessionCard(
                                                 Text(
                                                     text = set.intensityStatus,
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                    modifier = Modifier.padding(horizontal = Space.tight, vertical = Space.fine),
                                                     color = MaterialTheme.colorScheme.primary
                                                 )
                                             }
@@ -309,7 +312,7 @@ private fun HistorySessionCard(
                                                 Text(
                                                     text = set.tags,
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                    modifier = Modifier.padding(horizontal = Space.tight, vertical = Space.fine),
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
@@ -325,7 +328,7 @@ private fun HistorySessionCard(
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(Space.small))
                         }
                     }
                 }

@@ -1,4 +1,8 @@
 package com.example.gymtracker.ui.screens
+import com.example.gymtracker.ui.theme.GymText
+import com.example.gymtracker.ui.theme.Corners
+import com.example.gymtracker.ui.theme.GymSize
+import com.example.gymtracker.ui.theme.Space
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +30,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,10 +66,11 @@ fun LiveWorkoutScreen(
         if (activeSession == null) {
             // ЭКРАН СТАРТА ТРЕНИРОВКИ
             StartWorkoutPanel(
+                vm = viewModel,
                 onStartLive = { viewModel.startLiveWorkout() },
                 onStartFromTemplate = { viewModel.switchTab(ScreenTab.TEMPLATES) },
                 onRecordPast = { showPastWorkoutDialog = true },
-                modifier = Modifier.align(Alignment.Center)
+                modifier = Modifier.align(Alignment.Center).widthIn(max = GymSize.readable)
             )
         } else {
             // ТРЕНИРОВКА АКТИВНА: либо режим фокуса на упражнении, либо роадмап
@@ -92,6 +100,7 @@ fun LiveWorkoutScreen(
 
 @Composable
 private fun StartWorkoutPanel(
+    vm: GymViewModel,
     onStartLive: () -> Unit,
     onStartFromTemplate: () -> Unit,
     onRecordPast: () -> Unit,
@@ -100,7 +109,7 @@ private fun StartWorkoutPanel(
     val strings = LocalAppStrings.current
 
     Column(
-        modifier = modifier.padding(24.dp),
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(Space.section),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -127,7 +136,7 @@ private fun StartWorkoutPanel(
             fontWeight = FontWeight.Black
         )
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(Space.tight))
 
         Text(
             text = strings.startLiveSubtitle,
@@ -141,49 +150,51 @@ private fun StartWorkoutPanel(
         Button(
             onClick = onStartLive,
             modifier = Modifier
-                .fillMaxWidth(0.85f)
-                .heightIn(min = 52.dp),
-            shape = RoundedCornerShape(14.dp)
+                .widthIn(max = GymSize.readable).fillMaxWidth(0.9f)
+                .heightIn(min = GymSize.primary),
+            shape = Corners.card
         ) {
             Icon(Icons.Default.PlayArrow, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(strings.startLiveButton, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.width(Space.small))
+            Text(strings.startLiveButton, fontSize = GymText.body, fontWeight = FontWeight.Bold)
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(Space.inset))
 
         // Из программы
         Button(
             onClick = onStartFromTemplate,
             modifier = Modifier
-                .fillMaxWidth(0.85f)
-                .heightIn(min = 52.dp),
-            shape = RoundedCornerShape(14.dp),
+                .widthIn(max = GymSize.readable).fillMaxWidth(0.9f)
+                .heightIn(min = GymSize.primary),
+            shape = Corners.card,
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
         ) {
             Icon(Icons.Default.Bookmark, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(Space.small))
             Text(
                 strings.startFromTemplateButton,
-                fontSize = 16.sp,
+                fontSize = GymText.body,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(Space.inset))
 
+        Column(Modifier.fillMaxWidth(0.9f)) { com.example.gymtracker.ui.plans.ImportAction(vm) }
+        Spacer(Modifier.height(Space.inset))
         // Записать прошедшую
         OutlinedButton(
             onClick = onRecordPast,
             modifier = Modifier
-                .fillMaxWidth(0.85f)
-                .heightIn(min = 52.dp),
-            shape = RoundedCornerShape(14.dp)
+                .widthIn(max = GymSize.readable).fillMaxWidth(0.9f)
+                .heightIn(min = GymSize.primary),
+            shape = Corners.card
         ) {
             Icon(Icons.Default.History, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(strings.recordPastButton, fontSize = 16.sp)
+            Spacer(modifier = Modifier.width(Space.small))
+            Text(strings.recordPastButton, fontSize = GymText.body)
         }
     }
 }

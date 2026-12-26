@@ -34,6 +34,7 @@ fun GymTrackerTheme(
     MaterialTheme(
         colorScheme = getDarkColorScheme(themeColor),
         typography = Typography,
+        shapes = GymShapes,
         content = content
     )
 }

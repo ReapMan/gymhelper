@@ -1,5 +1,14 @@
 package com.example.gymtracker.ui.screens
+import com.example.gymtracker.ui.theme.GymText
+import com.example.gymtracker.ui.theme.GymSize
+import com.example.gymtracker.ui.theme.Space
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.example.gymtracker.ui.i18n.LocalAppStrings
+import java.util.Calendar
+import java.util.TimeZone
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -74,6 +84,16 @@ fun EditWorkoutSessionModal(
     var title by remember { mutableStateOf(session.title) }
     var notes by remember { mutableStateOf(session.notes) }
     var startTimeMs by remember { mutableLongStateOf(session.startTime) }
+    val strings = LocalAppStrings.current
+    val steps by viewModel.quickWeightStepsVariant.collectAsState()
+    val duration = ((session.endTime ?: session.startTime) - session.startTime).coerceAtLeast(0)
+    var minutes by remember { mutableStateOf((duration / 60000).toString()) }
+    var time by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.US).format(Date(startTimeMs))) }
+    val valid = time.matches(Regex("([01][0-9]|2[0-3]):[0-5][0-9]")) &&
+        (minutes.toLongOrNull() ?: -1L) in 0L..525600L && title.isNotBlank()
+    var previous by remember { mutableStateOf<List<WorkoutSet>?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
 
     var sessionSets by remember { mutableStateOf<List<WorkoutSet>>(emptyList()) }
@@ -90,25 +110,29 @@ fun EditWorkoutSessionModal(
     var setForDeletionConfirm by remember { mutableStateOf<WorkoutSet?>(null) }
 
     val dateFormat = remember { SimpleDateFormat("dd MMMM yyyy", Locale.getDefault()) }
-    val coroutineScope = rememberCoroutineScope()
 
-    fun refreshSets() {
-        coroutineScope.launch {
-            sessionSets = viewModel.getSetsForHistorySession(session.id)
-        }
-    }
 
     LaunchedEffect(session.id) {
         sessionSets = viewModel.getSetsForHistorySession(session.id)
+        previous = sessionSets
     }
 
     if (showDatePicker) {
-        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = startTimeMs)
+        val local = Calendar.getInstance().apply { timeInMillis = startTimeMs }
+        val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+            clear()
+            set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH))
+        }
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = utc.timeInMillis)
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 TextButton(onClick = {
-                    datePickerState.selectedDateMillis?.let { startTimeMs = it }
+                    datePickerState.selectedDateMillis?.let {
+                        utc.timeInMillis = it
+                        local.set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH))
+                        startTimeMs = local.timeInMillis
+                    }
                     showDatePicker = false
                 }) {
                     Text("OK")
@@ -123,7 +147,9 @@ fun EditWorkoutSessionModal(
     }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!saving) onDismiss() },
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        modifier = Modifier.widthIn(max = GymSize.readable).fillMaxWidth(0.96f),
         title = {
             Text("Редактирование тренировки", fontWeight = FontWeight.Bold)
         },
@@ -131,8 +157,8 @@ fun EditWorkoutSessionModal(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(480.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .heightIn(max = 680.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Space.inset)
             ) {
                 OutlinedTextField(
                     value = title,
@@ -148,18 +174,26 @@ fun EditWorkoutSessionModal(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Дата: ${dateFormat.format(Date(startTimeMs))}",
-                        fontSize = 13.sp,
+                        modifier = Modifier.weight(1f), text = "Дата: ${dateFormat.format(Date(startTimeMs))}",
+                        fontSize = GymText.label,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
                     OutlinedButton(
                         onClick = { showDatePicker = true },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        contentPadding = PaddingValues(horizontal = Space.small, vertical = Space.fine)
                     ) {
-                        Text("Изменить дату", fontSize = 11.sp)
+                        Text("Изменить дату", fontSize = GymText.caption)
                     }
                 }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.small)) {
+                    OutlinedTextField(time, { time = it.take(5) }, label = { Text(strings.timeLabel) },
+                        singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(6) },
+                        label = { Text(strings.lengthLabel) }, singleLine = true, modifier = Modifier.weight(1f))
+                }
+                if (failed) Text(strings.saveError, color = MaterialTheme.colorScheme.error)
 
                 OutlinedTextField(
                     value = notes,
@@ -176,27 +210,27 @@ fun EditWorkoutSessionModal(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Упражнения и подходы:",
+                        text = "Упражнения и подходы:", modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold
                     )
-                    TextButton(onClick = { showAddExerciseDialog = true }) {
+                    TextButton(enabled = previous != null, onClick = { showAddExerciseDialog = true }) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Добавить упр.", fontSize = 11.sp)
+                        Spacer(modifier = Modifier.width(Space.tight))
+                        Text("Добавить упр.", fontSize = GymText.caption)
                     }
                 }
 
                 // Список подходов по упражнениям
-                LazyColumn(modifier = Modifier.weight(1f)) {
+                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
                     val grouped = sessionSets.groupBy { it.exerciseId }
                     if (grouped.isEmpty()) {
                         item {
                             Text(
                                 "Подходов нет",
                                 color = MaterialTheme.colorScheme.outline,
-                                fontSize = 12.sp,
-                                modifier = Modifier.padding(vertical = 12.dp)
+                                fontSize = GymText.caption,
+                                modifier = Modifier.padding(vertical = Space.inset)
                             )
                         }
                     } else {
@@ -206,7 +240,7 @@ fun EditWorkoutSessionModal(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(top = 8.dp),
+                                        .padding(top = Space.small),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -214,13 +248,13 @@ fun EditWorkoutSessionModal(
                                         text = exName,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.secondary,
-                                        fontSize = 13.sp
+                                        fontSize = GymText.label
                                     )
                                     IconButton(
                                         onClick = {
                                             allExercises.find { it.id == exId }?.let { exerciseForNewSet = it }
                                         },
-                                        modifier = Modifier.size(24.dp)
+                                        modifier = Modifier.size(GymSize.touch)
                                     ) {
                                         Icon(Icons.Default.Add, contentDescription = "Добавить подход", modifier = Modifier.size(16.dp))
                                     }
@@ -233,13 +267,13 @@ fun EditWorkoutSessionModal(
                                     onClick = { setForEdit = s },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(vertical = 2.dp),
+                                        .padding(vertical = Space.fine),
                                     colors = CardDefaults.cardColors(containerColor = SurfaceVariantDark)
                                 ) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                                            .padding(horizontal = Space.small, vertical = Space.tight),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
@@ -247,11 +281,11 @@ fun EditWorkoutSessionModal(
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 Text(
                                                     text = "Сет ${s.setNumber}: ${if (s.weightKg % 1 == 0f) s.weightKg.toInt() else s.weightKg} кг × ${s.reps}",
-                                                    fontSize = 12.sp,
+                                                    fontSize = GymText.caption,
                                                     fontWeight = FontWeight.Bold
                                                 )
                                                 if (!varName.isNullOrBlank()) {
-                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Spacer(modifier = Modifier.width(Space.tight))
                                                     Surface(
                                                         color = PrimaryNeon.copy(alpha = 0.15f),
                                                         shape = RoundedCornerShape(4.dp)
@@ -259,34 +293,25 @@ fun EditWorkoutSessionModal(
                                                         Text(
                                                             text = varName,
                                                             color = PrimaryNeon,
-                                                            fontSize = 10.sp,
+                                                            fontSize = GymText.caption,
                                                             fontWeight = FontWeight.SemiBold,
-                                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                                            modifier = Modifier.padding(horizontal = Space.tight, vertical = 1.dp)
                                                         )
                                                     }
                                                 }
                                             }
                                             if (s.intensityStatus.isNotBlank() || s.tags.isNotBlank()) {
                                                 val tagsText = listOf(s.intensityStatus, s.tags).filter { it.isNotBlank() }.joinToString(" • ")
-                                                Text(tagsText, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                Text(tagsText, fontSize = GymText.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             }
                                         }
 
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            IconButton(
-                                                onClick = { setForEdit = s },
-                                                modifier = Modifier.size(24.dp)
-                                            ) {
-                                                Icon(
-                                                    Icons.Default.Edit,
-                                                    contentDescription = "Редактировать подход",
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            }
+                                            Icon(Icons.Default.Edit, null, tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(Space.page))
                                             IconButton(
                                                 onClick = { setForDeletionConfirm = s },
-                                                modifier = Modifier.size(24.dp)
+                                                modifier = Modifier.size(GymSize.touch)
                                             ) {
                                                 Icon(
                                                     Icons.Default.Delete,
@@ -306,22 +331,28 @@ fun EditWorkoutSessionModal(
         },
         confirmButton = {
             Button(
+                enabled = valid && previous != null && !saving,
                 onClick = {
-                    viewModel.updateSessionDetails(
-                        session.id,
-                        title.trim(),
-                        notes.trim(),
-                        startTimeMs,
-                        session.endTime
-                    )
-                    onDismiss()
+                    val start = Calendar.getInstance().apply {
+                        timeInMillis = startTimeMs
+                        set(Calendar.HOUR_OF_DAY, time.substringBefore(':').toInt())
+                        set(Calendar.MINUTE, time.substringAfter(':').toInt())
+                    }.timeInMillis
+                    val length = if (minutes == (duration / 60000).toString()) duration else minutes.toLong() * 60000
+                    saving = true
+                    viewModel.saveHistory(session, session.copy(title = title.trim(), notes = notes.trim(),
+                        startTime = start, endTime = start + length), previous!!, sessionSets) { ok ->
+                        saving = false
+                        failed = !ok
+                        if (ok) onDismiss()
+                    }
                 }
             ) {
                 Text("Сохранить всё")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена") }
+            TextButton(enabled = !saving, onClick = onDismiss) { Text(strings.cancelBtn) }
         }
     )
 
@@ -337,10 +368,7 @@ fun EditWorkoutSessionModal(
                     onClick = {
                         val toDel = activeSetForDeletion
                         setForDeletionConfirm = null
-                        coroutineScope.launch {
-                            viewModel.deleteSetSync(toDel)
-                            refreshSets()
-                        }
+                        sessionSets = sessionSets.filterNot { it.id == toDel.id }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
@@ -360,16 +388,14 @@ fun EditWorkoutSessionModal(
         EditSetDialog(
             set = activeSetForEdit,
             variations = exerciseVariations,
+            quickWeightSteps = steps.steps,
             isTagsEnabled = isSetTagsEnabled,
             availableFeelings = availableFeelings,
             availableTags = availableTags,
             onDismiss = { setForEdit = null },
             onConfirm = { updated ->
                 setForEdit = null
-                coroutineScope.launch {
-                    viewModel.updateSetSync(updated)
-                    refreshSets()
-                }
+                sessionSets = sessionSets.map { if (it.id == updated.id) updated else it }
             }
         )
     }
@@ -383,25 +409,20 @@ fun EditWorkoutSessionModal(
             initialWeight = 60f,
             initialReps = 10,
             variations = exerciseVariations,
+            quickWeightSteps = steps.steps,
             isTagsEnabled = isSetTagsEnabled,
             availableFeelings = availableFeelings,
             availableTags = availableTags,
             onDismiss = { exerciseForNewSet = null },
             onConfirm = { w, r, tags, intensity, sNotes, varId ->
                 exerciseForNewSet = null
-                coroutineScope.launch {
-                    viewModel.addSetToHistorySession(
-                        sessionId = session.id,
-                        exerciseId = targetExerciseId,
-                        weight = w,
-                        reps = r,
-                        tags = tags,
-                        intensity = intensity,
-                        notes = sNotes,
-                        variationId = varId
-                    )
-                    refreshSets()
-                }
+                val number = (sessionSets.filter { it.exerciseId == targetExerciseId }.maxOfOrNull { it.setNumber } ?: 0) + 1
+                sessionSets = sessionSets + WorkoutSet(
+                    id = minOf(0L, sessionSets.minOfOrNull { it.id } ?: 0L) - 1,
+                    sessionId = session.id, exerciseId = targetExerciseId, variationId = varId,
+                    setNumber = number, weightKg = w, reps = r, tags = tags.joinToString(", "),
+                    intensityStatus = intensity, notes = sNotes, timestamp = session.startTime)
+
             }
         )
     }

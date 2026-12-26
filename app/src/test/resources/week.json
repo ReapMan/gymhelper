@@ -1,0 +1,361 @@
+{
+  "format": "gymhelper",
+  "version": 1,
+  "workouts": [
+    {
+      "format": "gymhelper",
+      "version": 1,
+      "name": "Тест кругов",
+      "restSeconds": 90,
+      "blocks": [
+        {
+          "type": "superset",
+          "rounds": 2,
+          "exercises": [
+            {
+              "name": "Подъём на бицепс",
+              "weight": [
+                55,
+                65
+              ],
+              "reps": [
+                8,
+                12
+              ]
+            },
+            {
+              "name": "Жим гантелей",
+              "weight": 20,
+              "reps": [
+                8,
+                10
+              ]
+            }
+          ]
+        },
+        {
+          "type": "exercise",
+          "name": "Жим штанги лёжа",
+          "sets": [
+            {
+              "type": "dropset",
+              "stages": [
+                {
+                  "weight": 30,
+                  "reps": 8,
+                  "type": "working"
+                },
+                {
+                  "weight": 15,
+                  "reps": "failure",
+                  "type": "working"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format": "gymhelper",
+      "version": 1,
+      "name": "Тест 61",
+      "date": "2030-01-01",
+      "durationMin": 65,
+      "durationMax": 70,
+      "restSeconds": 90,
+      "notes": "Тест",
+      "blocks": [
+        {
+          "type": "exercise",
+          "name": "Тест 70",
+          "sets": [
+            {
+              "weight": 13.5,
+              "reps": 10,
+              "type": "warmup"
+            },
+            {
+              "weight": 25,
+              "reps": [
+                11,
+                12
+              ],
+              "type": "working"
+            },
+            {
+              "weight": 27,
+              "reps": [
+                8,
+                9
+              ],
+              "type": "working"
+            },
+            {
+              "weight": 27,
+              "reps": [
+                8,
+                9
+              ],
+              "type": "working",
+              "alternative": {
+                "weight": 25,
+                "reps": [
+                  10,
+                  11
+                ],
+                "condition": "Если тяжело"
+              }
+            }
+          ],
+          "variation": "Канаты"
+        },
+        {
+          "type": "exercise",
+          "name": "Тест 114",
+          "sets": [
+            {
+              "weight": 32,
+              "reps": 10,
+              "type": "warmup"
+            },
+            {
+              "weight": 42,
+              "reps": 5,
+              "type": "approach"
+            },
+            {
+              "weight": 48.5,
+              "reps": [
+                9,
+                10
+              ],
+              "type": "working"
+            },
+            {
+              "weight": 48.5,
+              "reps": [
+                8,
+                9
+              ],
+              "type": "working"
+            },
+            {
+              "weight": 48.5,
+              "reps": [
+                8,
+                9
+              ],
+              "type": "working",
+              "notes": "Тест"
+            }
+          ],
+          "notes": "Тест"
+        },
+        {
+          "type": "superset",
+          "name": "Тест 156",
+          "rounds": 3,
+          "restSeconds": 90,
+          "notes": "Тест",
+          "exercises": [
+            {
+              "name": "Тест 162",
+              "variation": "Смит",
+              "alternatives": [
+                {
+                  "name": "Тест 166",
+                  "variation": "Гантели"
+                }
+              ],
+              "weight": [
+                4.5,
+                5
+              ],
+              "reps": [
+                10,
+                12
+              ]
+            },
+            {
+              "name": "Тест 180",
+              "alternatives": [
+                {
+                  "name": "Тест 183"
+                }
+              ],
+              "weight": [
+                13.5,
+                15.8
+              ],
+              "reps": [
+                12,
+                15
+              ]
+            }
+          ]
+        },
+        {
+          "type": "exercise",
+          "name": "Тест 199",
+          "sets": [
+            {
+              "weight": 9,
+              "reps": 8,
+              "type": "warmup"
+            },
+            {
+              "weight": 11,
+              "reps": 4,
+              "type": "approach"
+            },
+            {
+              "weight": 13.5,
+              "reps": [
+                11,
+                12
+              ],
+              "type": "working"
+            },
+            {
+              "weight": 15,
+              "reps": [
+                10,
+                12
+              ],
+              "type": "working"
+            },
+            {
+              "type": "dropset",
+              "stages": [
+                {
+                  "weight": 15,
+                  "reps": [
+                    9,
+                    11
+                  ],
+                  "type": "working"
+                },
+                {
+                  "weight": 9,
+                  "reps": "failure",
+                  "type": "working"
+                }
+              ],
+              "notes": "Тест"
+            }
+          ]
+        },
+        {
+          "type": "exercise",
+          "name": "Тест 250",
+          "sets": [
+            {
+              "weight": 15,
+              "reps": 8,
+              "type": "warmup"
+            },
+            {
+              "weight": 20,
+              "reps": 4,
+              "type": "approach"
+            },
+            {
+              "weight": 25,
+              "reps": [
+                11,
+                12
+              ],
+              "type": "working"
+            },
+            {
+              "weight": 25,
+              "reps": [
+                10,
+                11
+              ],
+              "type": "working",
+              "alternative": {
+                "weight": 30,
+                "reps": [
+                  5,
+                  6
+                ],
+                "condition": "Если легко, без читинга"
+              }
+            }
+          ],
+          "variation": "Прямой гриф",
+          "notes": "Тест"
+        },
+        {
+          "type": "exercise",
+          "name": "Тест 292",
+          "sets": [
+            {
+              "weight": null,
+              "reps": [
+                12,
+                15
+              ],
+              "type": "working"
+            },
+            {
+              "weight": null,
+              "reps": [
+                12,
+                15
+              ],
+              "type": "working"
+            },
+            {
+              "weight": null,
+              "reps": [
+                12,
+                15
+              ],
+              "type": "working"
+            }
+          ],
+          "notes": "Тест",
+          "alternatives": [
+            {
+              "name": "Тест 322"
+            }
+          ]
+        },
+        {
+          "type": "exercise",
+          "name": "Тест 328",
+          "sets": [
+            {
+              "weight": null,
+              "reps": [
+                15,
+                20
+              ],
+              "type": "working"
+            },
+            {
+              "weight": null,
+              "reps": [
+                15,
+                20
+              ],
+              "type": "working"
+            },
+            {
+              "weight": null,
+              "reps": [
+                15,
+                20
+              ],
+              "type": "working"
+            }
+          ],
+          "notes": "Тест"
+        }
+      ]
+    }
+  ]
+}

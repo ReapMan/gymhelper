@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -14,18 +16,26 @@ android {
         applicationId = "com.example.gymtracker"
         minSdk = 24
         targetSdk = 37
-        versionCode = 10
-        versionName = "2.0.1"
+        versionCode = 12
+        versionName = "2.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
+        val local = rootProject.file("local.properties")
+        val props = Properties()
+        if (local.isFile) {
+            local.inputStream().use { props.load(it) }
+            props.getProperty("gym.debug.store")?.let { path ->
+                getByName("debug") { storeFile = rootProject.file(path) }
+            }
+        }
         create("release") {
             storeFile = file("gymhelper-release.jks")
-            storePassword = "gymhelperrelease"
-            keyAlias = "gymhelper"
-            keyPassword = "gymhelperrelease"
+            storePassword = props.getProperty("gym.release.storePassword")
+            keyAlias = props.getProperty("gym.release.keyAlias")
+            keyPassword = props.getProperty("gym.release.keyPassword")
         }
     }
 
@@ -66,6 +76,7 @@ dependencies {
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20240303")
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

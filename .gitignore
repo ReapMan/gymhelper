@@ -8,4 +8,11 @@
 .externalNativeBuild
 .cxx
 local.properties
-.unslop-anything/
+
+*.jks
+*.keystore
+*.apk
+/before-ui/
+/.unslop-anything/
+/.kotlin/
+/plans/Friday.gymplan.json

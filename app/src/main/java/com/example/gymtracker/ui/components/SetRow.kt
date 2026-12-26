@@ -1,4 +1,8 @@
 package com.example.gymtracker.ui.components
+import com.example.gymtracker.ui.theme.GymText
+import com.example.gymtracker.ui.theme.Corners
+import com.example.gymtracker.ui.theme.Space
+import com.example.gymtracker.ui.theme.GymSize
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +52,7 @@ fun SetRow(
     modifier: Modifier = Modifier
 ) {
     val strings = LocalAppStrings.current
-    val shape = RoundedCornerShape(12.dp)
+    val shape = Corners.control
     val colors = CardDefaults.cardColors(containerColor = SurfaceVariantDark)
 
     if (onEdit != null) {
@@ -82,7 +86,7 @@ private fun SetRowContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
+            .padding(start = Space.page, end = Space.tight, top = Space.small, bottom = Space.small)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -101,21 +105,21 @@ private fun SetRowContent(
                     text = "${set.setNumber}",
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
-                    fontSize = 14.sp
+                    fontSize = GymText.label
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(Space.inset))
 
             // Вес и повторения
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Space.small)
                 ) {
                     Text(
                         text = "${if (set.weightKg % 1 == 0f) set.weightKg.toInt() else set.weightKg} ${strings.kgUnit}",
-                        fontSize = 17.sp,
+                        fontSize = GymText.heading,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -125,7 +129,7 @@ private fun SetRowContent(
                     )
                     Text(
                         text = "${set.reps} ${strings.repsUnit}",
-                        fontSize = 17.sp,
+                        fontSize = GymText.heading,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -135,7 +139,7 @@ private fun SetRowContent(
                 if (!variationName.isNullOrBlank()) {
                     Text(
                         text = variationName,
-                        fontSize = 12.sp,
+                        fontSize = GymText.caption,
                         color = MaterialTheme.colorScheme.secondary,
                         fontWeight = FontWeight.Medium
                     )
@@ -144,7 +148,7 @@ private fun SetRowContent(
 
             IconButton(
                 onClick = onDelete,
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(GymSize.touch)
             ) {
                 Icon(
                     imageVector = Icons.Default.Delete,
@@ -159,9 +163,9 @@ private fun SetRowContent(
         val tagsList = set.tags.split(", ").map { it.trim() }.filter { it.isNotEmpty() }
         if (set.intensityStatus.isNotBlank() || tagsList.isNotEmpty()) {
             FlowRow(
-                modifier = Modifier.padding(top = 4.dp, end = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                modifier = Modifier.padding(top = Space.tight, end = Space.inset),
+                horizontalArrangement = Arrangement.spacedBy(Space.tight),
+                verticalArrangement = Arrangement.spacedBy(Space.tight)
             ) {
                 if (set.intensityStatus.isNotBlank()) {
                     Surface(
@@ -175,8 +179,8 @@ private fun SetRowContent(
                     ) {
                         Text(
                             text = set.intensityStatus,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            fontSize = 11.sp,
+                            modifier = Modifier.padding(horizontal = Space.tight, vertical = Space.fine),
+                            fontSize = GymText.caption,
                             fontWeight = FontWeight.Bold,
                             color = when (set.intensityStatus.lowercase()) {
                                 "отказ", "відмова", "ჩავარდნა" -> FailureTagColor
@@ -199,8 +203,8 @@ private fun SetRowContent(
                     ) {
                         Text(
                             text = tag,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            fontSize = 11.sp,
+                            modifier = Modifier.padding(horizontal = Space.tight, vertical = Space.fine),
+                            fontSize = GymText.caption,
                             color = when (tag.lowercase()) {
                                 "отказ", "відмова", "ჩავარდნა" -> FailureTagColor
                                 "легко", "მარტივი" -> EasyTagColor
@@ -216,10 +220,10 @@ private fun SetRowContent(
         if (set.notes.isNotBlank()) {
             Text(
                 text = set.notes,
-                fontSize = 12.sp,
+                fontSize = GymText.caption,
                 fontStyle = FontStyle.Italic,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp, end = 10.dp)
+                modifier = Modifier.padding(top = Space.tight, end = Space.inset)
             )
         }
     }

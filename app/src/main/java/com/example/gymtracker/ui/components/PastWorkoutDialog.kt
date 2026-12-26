@@ -1,4 +1,5 @@
 package com.example.gymtracker.ui.components
+import com.example.gymtracker.ui.theme.Space
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -85,7 +86,7 @@ fun PastWorkoutDialog(
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(Space.page)
             ) {
                 OutlinedTextField(
                     value = title,
@@ -105,7 +106,7 @@ fun PastWorkoutDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Space.small)
                 ) {
                     FilterChip(
                         selected = selectedPreset == "Сегодня",
@@ -149,7 +150,7 @@ fun PastWorkoutDialog(
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(10.dp)
+                        modifier = Modifier.padding(Space.inset)
                     )
                 }
 
